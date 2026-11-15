@@ -168,10 +168,16 @@ enum NotchAgentSupport {
     }
 
     /// The sessions waiting on their person that the island shows: only
-    /// Claude's hook reports them, so none while Claude is left out.
+    /// Claude's hook reports them, so none while Claude is left out, and
+    /// follow-up questions only while they are included.
     static func waitingRequests(_ requests: [AgentInputRequest] = AgentInputMonitor.shared.requests,
                                 in defaults: UserDefaults = .standard) -> [AgentInputRequest] {
-        showsNeedsInput(in: defaults) ? requests : []
+        guard showsNeedsInput(in: defaults) else { return [] }
+        return showsFollowUps(in: defaults) ? requests : requests.filter { $0.reason != .choice }
+    }
+
+    static func showsFollowUps(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: DefaultsKey.notchAgentsFollowUps) as? Bool ?? true
     }
 
     /// Whether Claude waiting on its person shows: live activity on, Claude
@@ -299,13 +305,18 @@ enum NotchAgentSupport {
     }
 
     /// What the strip's reading side shows: the waiting sessions while any
-    /// wait on their person, otherwise the chosen reading. The island
+    /// wait on their person, "Next step" while only follow-ups wait,
+    /// otherwise the chosen reading. The island
     /// measures and draws this same text.
     static func liveReading(_ snapshot: AgentUsageSnapshot, waiting: [AgentInputRequest],
                             readout: NotchAgentReadout, display: NotchAgentLimitDisplay,
                             focus: NotchAgentLimitFocus, now: Date,
                             language: AppLanguage = L10n.shared.language) -> String {
-        guard waiting.isEmpty else { return FeatureStrings.agentInput(language).waiting(count: waiting.count) }
+        // A session stuck on its person outranks a follow-up, which reads
+        // "Next step" only when it is all that waits.
+        let urgent = waiting.filter { $0.reason != .choice }
+        if !urgent.isEmpty { return FeatureStrings.agentInput(language).waiting(count: urgent.count) }
+        if !waiting.isEmpty { return FeatureStrings.agentInput(language).nextStep }
         return stripReading(snapshot, readout: readout, display: display, focus: focus, now: now)
     }
 

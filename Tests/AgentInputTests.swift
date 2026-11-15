@@ -69,11 +69,13 @@ enum AgentInputContract {
         suite.expect(strings.waiting(count: 1) == "Needs you" && strings.waiting(count: 2) == "2 need you"
                         && strings.noticeTitle("Claude") == "Claude needs you"
                         && strings.reason(.permission) == "Permission"
-                        && strings.reason(.choice) == "Question",
+                        && strings.reason(.choice) == "Follow-up"
+                        && strings.tag(.choice) == "Next step" && strings.tag(.question) == "Needs you",
                      "the strip and notice read Needs you, 2 need you and Claude needs you")
         for language in AppLanguage.allCases {
             let s = FeatureStrings.agentInput(language)
-            let values = [s.needsYou, s.needYouFormat, s.noticeTitleFormat, s.question, s.permission, s.waitingFormat]
+            let values = [s.needsYou, s.needYouFormat, s.noticeTitleFormat, s.question, s.permission, s.waitingFormat,
+                          s.nextStep, s.followUp, s.followUpTitle, s.followUpCaption]
             suite.expect(values.allSatisfy { !$0.isEmpty }
                             && s.needYouFormat.contains("%d") && s.noticeTitleFormat.contains("%@")
                             && s.waitingFormat.contains("%@"),

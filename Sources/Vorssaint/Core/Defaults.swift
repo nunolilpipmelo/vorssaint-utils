@@ -935,6 +935,7 @@ enum DefaultsKey {
     // Claude waiting on its person: the strip and row signal, and its notice.
     static let notchAgentsNeedsInput = "notchAgentsNeedsInput"
     static let notchAgentsNeedsInputAlert = "notchAgentsNeedsInputAlert"
+    static let notchAgentsFollowUps = "notchAgentsFollowUps"
     // The working agents' mark: "classic" or a dot animation's id.
     static let notchAgentsAnimation = "notchAgentsAnimation"
     static let notchAgentsFinishMinimum = "notchAgentsFinishMinimum"
@@ -1547,6 +1548,7 @@ enum Defaults {
         DefaultsKey.notchAgentsFinishAlert: true,
         DefaultsKey.notchAgentsNeedsInput: true,
         DefaultsKey.notchAgentsNeedsInputAlert: true,
+        DefaultsKey.notchAgentsFollowUps: true,
         DefaultsKey.notchAgentsAnimation: AgentDotAnimation.classicID,
         DefaultsKey.notchAgentsFinishMinimum: NotchAgentSupport.defaultFinishMinimum,
         DefaultsKey.notchAgentsLimitAlert: true,

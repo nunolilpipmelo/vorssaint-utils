@@ -4380,7 +4380,9 @@ final class NotchService: ObservableObject {
     /// A session has just started waiting: one notice that says why, and a
     /// click on it brings the session's app forward.
     private func showInputRequest(_ request: AgentInputRequest) {
-        guard NotchAgentSupport.needsInputAlert() else { return }
+        // A follow-up waits quietly in the strip; the notice is for a
+        // session stuck on its person.
+        guard NotchAgentSupport.needsInputAlert(), request.reason != .choice else { return }
         let text = FeatureStrings.agentInput(L10n.shared.language)
         show(NotchNotice(event: .agents, title: text.noticeTitle(AgentProvider.claude.displayName),
                          detail: [text.reason(request.reason), request.project]

@@ -30,6 +30,11 @@ struct AgentInputStrings {
     let equalizer: String
     let rain: String
     let twinkle: String
+    /// A follow-up: the turn ended on a question in the app's next-step box.
+    let nextStep: String
+    let followUp: String
+    let followUpTitle: String
+    let followUpCaption: String
 
     /// "Needs you" for one waiting session, "2 need you" for more.
     func waiting(count: Int) -> String {
@@ -39,7 +44,16 @@ struct AgentInputStrings {
     func noticeTitle(_ agent: String) -> String { String(format: noticeTitleFormat, agent) }
 
     func reason(_ reason: AgentInputRequest.Reason) -> String {
-        reason == .permission ? permission : question
+        switch reason {
+        case .question: return question
+        case .permission: return permission
+        case .choice: return followUp
+        }
+    }
+
+    /// The strip's and tag's word for a wait: "Next step" for a follow-up.
+    func tag(_ reason: AgentInputRequest.Reason) -> String {
+        reason == .choice ? nextStep : needsYou
     }
 
     /// A thinking animation's name in the settings menu.
@@ -90,7 +104,7 @@ private extension AgentInputStrings {
         permission: "Permission",
         waitingFormat: "waiting %@",
         settingTitle: "Show when Claude needs you",
-        settingCaption: "A question mark and \"Needs you\" while Claude Code waits for an answer, a permission or a choice in the next-step box.",
+        settingCaption: "A question mark and \"Needs you\" while Claude Code waits for an answer, or a permission.",
         connected: "Connected to Claude Code",
         notConnected: "Claude Code isn’t connected",
         unreadable: "Claude Code’s settings file couldn’t be read",
@@ -107,7 +121,11 @@ private extension AgentInputStrings {
         gears: "Gears",
         equalizer: "Equalizer",
         rain: "Rain",
-        twinkle: "Twinkle"
+        twinkle: "Twinkle",
+        nextStep: "Next step",
+        followUp: "Follow-up",
+        followUpTitle: "Include follow-up questions",
+        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
     )
 
     static let ptBR = AgentInputStrings(
@@ -135,7 +153,11 @@ private extension AgentInputStrings {
         gears: "Engrenagens",
         equalizer: "Equalizador",
         rain: "Chuva",
-        twinkle: "Cintilar"
+        twinkle: "Cintilar",
+        nextStep: "Next step",
+        followUp: "Follow-up",
+        followUpTitle: "Include follow-up questions",
+        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
     )
 
     static let tr = AgentInputStrings(
@@ -163,7 +185,11 @@ private extension AgentInputStrings {
         gears: "Dişliler",
         equalizer: "Ekolayzer",
         rain: "Yağmur",
-        twinkle: "Pırıltı"
+        twinkle: "Pırıltı",
+        nextStep: "Next step",
+        followUp: "Follow-up",
+        followUpTitle: "Include follow-up questions",
+        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
     )
 
     static let ru = AgentInputStrings(
@@ -191,7 +217,11 @@ private extension AgentInputStrings {
         gears: "Шестерни",
         equalizer: "Эквалайзер",
         rain: "Дождь",
-        twinkle: "Мерцание"
+        twinkle: "Мерцание",
+        nextStep: "Next step",
+        followUp: "Follow-up",
+        followUpTitle: "Include follow-up questions",
+        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
     )
 
     static let es = AgentInputStrings(
@@ -219,7 +249,11 @@ private extension AgentInputStrings {
         gears: "Engranajes",
         equalizer: "Ecualizador",
         rain: "Lluvia",
-        twinkle: "Destellos"
+        twinkle: "Destellos",
+        nextStep: "Next step",
+        followUp: "Follow-up",
+        followUpTitle: "Include follow-up questions",
+        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
     )
 
     static let sk = AgentInputStrings(
@@ -247,7 +281,11 @@ private extension AgentInputStrings {
         gears: "Ozubené kolesá",
         equalizer: "Ekvalizér",
         rain: "Dážď",
-        twinkle: "Trblietanie"
+        twinkle: "Trblietanie",
+        nextStep: "Next step",
+        followUp: "Follow-up",
+        followUpTitle: "Include follow-up questions",
+        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
     )
 
     static let de = AgentInputStrings(
@@ -275,7 +313,11 @@ private extension AgentInputStrings {
         gears: "Zahnräder",
         equalizer: "Equalizer",
         rain: "Regen",
-        twinkle: "Funkeln"
+        twinkle: "Funkeln",
+        nextStep: "Next step",
+        followUp: "Follow-up",
+        followUpTitle: "Include follow-up questions",
+        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
     )
 
     static let fr = AgentInputStrings(
@@ -303,7 +345,11 @@ private extension AgentInputStrings {
         gears: "Engrenages",
         equalizer: "Égaliseur",
         rain: "Pluie",
-        twinkle: "Scintillement"
+        twinkle: "Scintillement",
+        nextStep: "Next step",
+        followUp: "Follow-up",
+        followUpTitle: "Include follow-up questions",
+        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
     )
 
     static let it = AgentInputStrings(
@@ -331,7 +377,11 @@ private extension AgentInputStrings {
         gears: "Ingranaggi",
         equalizer: "Equalizzatore",
         rain: "Pioggia",
-        twinkle: "Scintillio"
+        twinkle: "Scintillio",
+        nextStep: "Next step",
+        followUp: "Follow-up",
+        followUpTitle: "Include follow-up questions",
+        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
     )
 
     static let ja = AgentInputStrings(
@@ -359,7 +409,11 @@ private extension AgentInputStrings {
         gears: "ギア",
         equalizer: "イコライザ",
         rain: "レイン",
-        twinkle: "トゥインクル"
+        twinkle: "トゥインクル",
+        nextStep: "Next step",
+        followUp: "Follow-up",
+        followUpTitle: "Include follow-up questions",
+        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
     )
 
     static let ko = AgentInputStrings(
@@ -387,7 +441,11 @@ private extension AgentInputStrings {
         gears: "기어",
         equalizer: "이퀄라이저",
         rain: "레인",
-        twinkle: "트윙클"
+        twinkle: "트윙클",
+        nextStep: "Next step",
+        followUp: "Follow-up",
+        followUpTitle: "Include follow-up questions",
+        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
     )
 
     static let uk = AgentInputStrings(
@@ -415,7 +473,11 @@ private extension AgentInputStrings {
         gears: "Шестерні",
         equalizer: "Еквалайзер",
         rain: "Дощ",
-        twinkle: "Мерехтіння"
+        twinkle: "Мерехтіння",
+        nextStep: "Next step",
+        followUp: "Follow-up",
+        followUpTitle: "Include follow-up questions",
+        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
     )
 
     static let zhHans = AgentInputStrings(
@@ -443,7 +505,11 @@ private extension AgentInputStrings {
         gears: "齿轮",
         equalizer: "均衡器",
         rain: "雨滴",
-        twinkle: "闪烁"
+        twinkle: "闪烁",
+        nextStep: "Next step",
+        followUp: "Follow-up",
+        followUpTitle: "Include follow-up questions",
+        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
     )
 
     static let zhHK = AgentInputStrings(
@@ -471,7 +537,11 @@ private extension AgentInputStrings {
         gears: "齒輪",
         equalizer: "等化器",
         rain: "雨點",
-        twinkle: "閃爍"
+        twinkle: "閃爍",
+        nextStep: "Next step",
+        followUp: "Follow-up",
+        followUpTitle: "Include follow-up questions",
+        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
     )
 
     static let zhTW = AgentInputStrings(
@@ -499,6 +569,10 @@ private extension AgentInputStrings {
         gears: "齒輪",
         equalizer: "等化器",
         rain: "雨滴",
-        twinkle: "閃爍"
+        twinkle: "閃爍",
+        nextStep: "Next step",
+        followUp: "Follow-up",
+        followUpTitle: "Include follow-up questions",
+        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
     )
 }

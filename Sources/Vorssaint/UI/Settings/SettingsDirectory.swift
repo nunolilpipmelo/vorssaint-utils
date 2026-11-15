@@ -293,6 +293,10 @@ enum SettingsDirectory {
             .init([FeatureStrings.agentInput(language).settingTitle, "needs you", "question", "permission", "hook"],
                   feature: .notchAgents, notch: .module(.agents),
                   when: state.on(DefaultsKey.notchAgentsLiveActivity) && state.on(DefaultsKey.notchAgentsClaude)),
+            .init([FeatureStrings.agentInput(language).followUpTitle, "next step", "follow-up"],
+                  feature: .notchAgents, notch: .module(.agents),
+                  when: state.on(DefaultsKey.notchAgentsLiveActivity) && state.on(DefaultsKey.notchAgentsClaude)
+                    && state.on(DefaultsKey.notchAgentsNeedsInput)),
             .init([FeatureStrings.agentInput(language).alertTitle], feature: .notchAgents, notch: .module(.agents),
                   when: state.on(DefaultsKey.notchAgentsLiveActivity) && state.on(DefaultsKey.notchAgentsClaude)
                     && state.on(DefaultsKey.notchAgentsNeedsInput)),

@@ -653,7 +653,7 @@ private struct NotchAgentLiveCard: View {
                     .font(.system(size: 11, weight: .semibold))
                     .lineLimit(1)
                     .truncationMode(.middle)
-                if let request { NotchAgentInputTag(text: inputText.needsYou, tint: request.tint) }
+                if let request { NotchAgentInputTag(text: inputText.tag(request.reason), tint: request.tint) }
                 Spacer(minLength: 4)
                 Text(AgentFormat.clock(now.timeIntervalSince(session.started)))
                     .font(.system(size: 11, weight: .medium))
@@ -701,7 +701,7 @@ private struct NotchAgentLiveCard: View {
                     .font(.system(size: 11, weight: .semibold))
                     .lineLimit(1)
                     .truncationMode(.middle)
-                NotchAgentInputTag(text: inputText.needsYou, tint: request.tint)
+                NotchAgentInputTag(text: inputText.tag(request.reason), tint: request.tint)
                 Spacer(minLength: 4)
             }
             waitingLine(request, now: now)

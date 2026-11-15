@@ -22,6 +22,7 @@ struct NotchAgentsSettingsControls: View {
     @AppStorage(DefaultsKey.notchAgentsFinishAlert) private var finishAlert = true
     @AppStorage(DefaultsKey.notchAgentsNeedsInput) private var needsInput = true
     @AppStorage(DefaultsKey.notchAgentsNeedsInputAlert) private var needsInputAlert = true
+    @AppStorage(DefaultsKey.notchAgentsFollowUps) private var followUps = true
     @AppStorage(DefaultsKey.notchAgentsAnimation) private var animation = AgentDotAnimation.classicID
     @State private var hookStatus: ClaudeHookSetup.Status?
     @State private var hookFailed = false
@@ -295,6 +296,9 @@ struct NotchAgentsSettingsControls: View {
             Toggle(inputText.settingTitle, isOn: $needsInput).labelsHidden().toggleStyle(.switch)
         }
         if needsInput {
+            SettingsRow(symbol: "arrow.turn.down.right", title: inputText.followUpTitle, caption: inputText.followUpCaption) {
+                Toggle(inputText.followUpTitle, isOn: $followUps).labelsHidden().toggleStyle(.switch)
+            }
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     let connected = hookStatus == .connected
