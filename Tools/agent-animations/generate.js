@@ -1,5 +1,5 @@
 // Generates the 5 × 5 dot-matrix animations for Vorssaint's Dynamic Island.
-// Run: node generate.js   → writes thinking-*.json, question.json, done.json and preview.html
+// Run: node generate.js   → writes thinking-*.json, done.json and preview.html (question.json and next-step.json are hand-drawn)
 // Cell values: "1" = dot on, "2" = dimmer dot, "0" = off.
 const fs = require("fs");
 const path = require("path");
@@ -210,10 +210,10 @@ function done() {
 const thinking = [bloom(), snake(), sweep(), gears(), equalizer(), rain(), twinkle()];
 const files = [];
 for (const a of thinking) files.push({ file: `thinking-${a.name.toLowerCase()}.json`, data: { name: a.name, state: "thinking", grid: [N, N], fps: a.fps, loop: true, frames: a.frames, still: a.still } });
-const q = question();
-files.push({ file: "question.json", data: { name: q.name, state: "question", grid: [N, N], fps: q.fps, loop: true, frames: q.frames, still: q.still } });
 const d = done();
 files.push({ file: "done.json", data: { name: d.name, state: "done", grid: [N, N], fps: d.fps, loop: false, frames: d.frames, still: d.still } });
+// Drawn by hand (Nudge and Slide): read as they are, never rewritten.
+const handmade = ["question.json", "next-step.json"].map(file => ({ file, data: JSON.parse(fs.readFileSync(path.join(OUT, file), "utf8")) }));
 
 // Compact JSON: one frame per line so the files stay readable.
 function pretty(o) {
@@ -221,6 +221,7 @@ function pretty(o) {
   return `{\n  "name": ${JSON.stringify(o.name)},\n  "state": ${JSON.stringify(o.state)},\n  "grid": [${o.grid.join(", ")}],\n  "fps": ${o.fps},\n  "loop": ${o.loop},\n  "frames": [\n${frames}\n  ],\n  "still": ${o.still}\n}\n`;
 }
 for (const f of files) fs.writeFileSync(path.join(OUT, f.file), pretty(f.data));
+files.push(...handmade);
 
 // Preview: inject the exact JSON into the template.
 const tpl = fs.readFileSync(path.join(OUT, "preview.template.html"), "utf8");

@@ -19,16 +19,17 @@ No colours: Vorssaint tints the dots.
 
 | File | Frames · fps | Description |
 |------|--------------|-------------|
-| `question.json` | 16 · 10 fps · 1.6 s loop | A steady question mark whose dot slowly dims and returns. |
+| `question.json` | 14 · 10 fps · 1.4 s loop | Nudge (hand-drawn): the question mark jolts left twice, then rests. Claude's color, while Claude is stuck on a question or a permission. |
+| `next-step.json` | 15 · 7 fps · 2.1 s loop | Slide (hand-drawn): a chevron slides in with a dim trail, pauses and slides out. White, for a follow-up question in the Claude app's next-step box. |
 | `done.json` | 10 · 12 fps · plays once | The tick draws itself dot by dot, then holds on the last frame. |
 
 ## Checks
 
 - Every frame has 5 rows of 5 characters, using only `0`, `1` and `2`.
 - No dot switches fully on and off more than once a second (the limit is 3).
-- Each file's `still` frame works alone: Bloom shows the rounded fill, Snake shows a tail on the spiral, Question shows the full "?" and Done shows the finished tick.
+- Each file's `still` frame works alone: Bloom shows the rounded fill, Snake shows a tail on the spiral, Question shows the full "?", Next step shows the resting chevron and Done shows the finished tick.
 
 ## Files
 
 - `preview.html`: plays the JSON files frame by frame at 64 pt, 14 pt and 9 pt, with a notch mock-up, tint swatches and a Reduce Motion toggle.
-- `generate.js`: rebuilds every JSON file and the preview (`node generate.js`). Edit it to change timing or shapes.
+- `generate.js`: rebuilds the thinking and done JSON files and the preview (`node generate.js`). Edit it to change timing or shapes. `question.json` and `next-step.json` are drawn by hand; edit them directly.

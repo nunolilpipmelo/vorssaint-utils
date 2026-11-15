@@ -235,7 +235,8 @@ enum AgentDotAnimationContract {
         suite.expect(!done.loops && done.frameIndex(elapsed: 60) == done.frames.count - 1,
                      "the done tick plays once and holds its last frame")
         suite.expect(AgentDotAnimation.question.level(frame: 0, column: 2, row: 4) == 1
-                        && AgentDotAnimation.question.level(frame: 12, column: 2, row: 4) == AgentDotAnimation.dimLevel
+                        && AgentDotAnimation.question.level(frame: 1, column: 2, row: 4) == 0
+                        && AgentDotAnimation.nextStep.level(frame: 1, column: 0, row: 2) == AgentDotAnimation.dimLevel
                         && AgentDotAnimation.question.level(frame: 0, column: 0, row: 0) == 0
                         && AgentDotAnimation.question.level(frame: 99, column: 9, row: 9) == 0,
                      "dots are on, dim or off, and anything outside the grid is off")

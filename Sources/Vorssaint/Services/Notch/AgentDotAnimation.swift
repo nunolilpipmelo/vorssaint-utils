@@ -47,7 +47,7 @@ struct AgentDotAnimation: Equatable, Identifiable {
     /// A notice whose symbol names one of these draws its dots.
     static let noticeSymbolPrefix = "agentdots."
 
-    static var all: [AgentDotAnimation] { thinking + [question, done] }
+    static var all: [AgentDotAnimation] { thinking + [question, done, nextStep] }
 
     static func named(_ id: String) -> AgentDotAnimation? {
         all.first { $0.id == id }

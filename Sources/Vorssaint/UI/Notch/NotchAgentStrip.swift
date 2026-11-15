@@ -55,7 +55,8 @@ struct NotchAgentStrip: View {
                         if waiting.isEmpty {
                             ForEach(working) { NotchAgentGlyph(provider: $0, size: iconSize) }
                         } else {
-                            NotchAgentInputGlyph(tint: tint, size: iconSize)
+                            NotchAgentInputGlyph(tint: tint, size: iconSize,
+                                                 animation: AgentInputRequest.animation(of: waiting))
                         }
                     }
                 }
@@ -114,8 +115,6 @@ struct NotchAgentStrip: View {
     }
 }
 
-/// The question mark in dots, in the agent's color, while a session waits
-/// on its person; its still frame when the person asked for reduced motion.
 extension AgentInputRequest {
     /// Claude's color for a question or a permission; white for a question in
     /// the app's next-step box, so the two read apart.
@@ -126,14 +125,24 @@ extension AgentInputRequest {
     static func tint(of requests: [AgentInputRequest]) -> Color {
         requests.allSatisfy { $0.reason == .choice } ? .white : AgentProvider.claude.tint
     }
+
+    /// The question mark, or the sliding chevron for a next-step question.
+    var animation: AgentDotAnimation { reason == .choice ? .nextStep : .question }
+
+    static func animation(of requests: [AgentInputRequest]) -> AgentDotAnimation {
+        requests.allSatisfy { $0.reason == .choice } ? .nextStep : .question
+    }
 }
 
+/// The question mark in dots (or the next-step chevron), tinted, while a session waits
+/// on its person; its still frame when the person asked for reduced motion.
 struct NotchAgentInputGlyph: View {
     let tint: Color
     let size: CGFloat
+    var animation: AgentDotAnimation = .question
 
     var body: some View {
-        AgentDotAnimationView(animation: .question, tint: tint, size: size)
+        AgentDotAnimationView(animation: animation, tint: tint, size: size)
             .frame(width: size * 1.45 + 1, height: size + 4)
     }
 }

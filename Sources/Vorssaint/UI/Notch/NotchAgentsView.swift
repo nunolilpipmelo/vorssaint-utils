@@ -696,7 +696,7 @@ private struct NotchAgentLiveCard: View {
     private func quietRow(_ request: AgentInputRequest, now: Date) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 4) {
-                NotchAgentInputGlyph(tint: request.tint, size: 9)
+                NotchAgentInputGlyph(tint: request.tint, size: 9, animation: request.animation)
                 Text(request.project.isEmpty ? AgentProvider.claude.displayName : request.project)
                     .font(.system(size: 11, weight: .semibold))
                     .lineLimit(1)
