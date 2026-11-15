@@ -5,14 +5,15 @@ import AppKit
 import Combine
 import Foundation
 
-/// A Claude Code session waiting for its person: it asked a question or needs
-/// a permission. Claude Code's session logs cannot tell this apart from work
+/// A Claude Code session waiting for its person: it asked a question, needs
+/// a permission or ended its turn on a question in the app's next-step box. Claude Code's session logs cannot tell this apart from work
 /// going on, so a hook Claude Code runs on those moments drops one small file
 /// per waiting session in `AgentInputSupport.folder` and removes it when the
 /// person answers or the turn ends.
 struct AgentInputRequest: Equatable, Identifiable {
     enum Reason: String, Equatable {
-        case question, permission
+        /// `choice` is a question in the Claude app's next-step box.
+        case question, permission, choice
     }
 
     /// Claude's session id, which is also its log's file name.

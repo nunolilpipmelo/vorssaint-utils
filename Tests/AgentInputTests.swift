@@ -68,7 +68,8 @@ enum AgentInputContract {
         let strings = FeatureStrings.agentInput(.enUS)
         suite.expect(strings.waiting(count: 1) == "Needs you" && strings.waiting(count: 2) == "2 need you"
                         && strings.noticeTitle("Claude") == "Claude needs you"
-                        && strings.reason(.permission) == "Permission",
+                        && strings.reason(.permission) == "Permission"
+                        && strings.reason(.choice) == "Question",
                      "the strip and notice read Needs you, 2 need you and Claude needs you")
         for language in AppLanguage.allCases {
             let s = FeatureStrings.agentInput(language)
@@ -99,7 +100,7 @@ enum ClaudeHookSetupContract {
         suite.expect(ClaudeHookSetup.isConnected(added, script: script) && !ClaudeHookSetup.isConnected(theirs, script: script),
                      "setting up adds every needed hook")
         suite.expect((added["theme"] as? String) == "auto"
-                        && (hooks["Stop"] as? [Any])?.count == 2 && (hooks["PreToolUse"] as? [Any])?.count == 2,
+                        && (hooks["Stop"] as? [Any])?.count == 2 && (hooks["PreToolUse"] as? [Any])?.count == 3,
                      "the person's own settings and other apps' hooks stay beside Vorssaint's")
         suite.expect(same(ClaudeHookSetup.adding(to: added, script: script), added),
                      "setting up again adds nothing twice")
@@ -164,6 +165,36 @@ enum ClaudeHookSetupContract {
         hook("set", #"{"session_id":"\#(session)","hook_event_name":"PermissionRequest","tool_name":"Bash","cwd":""}"#)
         suite.expect(AgentInputSupport.read(folder: folder, now: Date()).requests.first?.reason == .permission,
                      "a permission prompt records a permission wait")
+        hook("reset", #"{"session_id":"\#(session)"}"#)
+        suite.expect(AgentInputSupport.read(folder: folder, now: Date()).requests.isEmpty,
+                     "a new prompt clears the wait")
+
+        // A question in the Claude app's next-step box waits from the turn's end
+        let nextStep = #"{"session_id":"\#(session)","hook_event_name":"PreToolUse","tool_name":"mcp__ccd_turn__wrap_up","cwd":"/Users/me/app","tool_input":{"recap":"Built.","ask":"Should I push it?"}}"#
+        hook("choice", nextStep)
+        hook("clear", #"{"session_id":"\#(session)","hook_event_name":"PostToolUse"}"#)
+        suite.expect(AgentInputSupport.read(folder: folder, now: Date()).requests.isEmpty,
+                     "a next-step question is no wait while the turn still runs")
+        hook("stop", #"{"session_id":"\#(session)","hook_event_name":"Stop","cwd":"/Users/me/app"}"#)
+        let choice = AgentInputSupport.read(folder: folder, now: Date()).requests.first
+        suite.expect(choice?.reason == .choice && choice?.tool == "next-step" && choice?.project == "app",
+                     "a turn ending on a next-step question waits for a choice")
+        hook("stop", #"{"session_id":"\#(session)","hook_event_name":"Stop"}"#)
+        suite.expect(AgentInputSupport.read(folder: folder, now: Date()).requests.isEmpty,
+                     "a later turn ending without one clears it")
+        hook("choice", nextStep)
+        hook("stop", #"{"session_id":"\#(session)","hook_event_name":"Stop"}"#)
+        hook("reset", #"{"session_id":"\#(session)","hook_event_name":"UserPromptSubmit"}"#)
+        hook("choice", #"{"session_id":"\#(session)","hook_event_name":"PreToolUse","tool_input":{"recap":"Done."}}"#)
+        hook("stop", #"{"session_id":"\#(session)","hook_event_name":"Stop"}"#)
+        suite.expect(AgentInputSupport.read(folder: folder, now: Date()).requests.isEmpty
+                        && !FileManager.default.fileExists(atPath: folder.appending(path: ".\(session).choice").path),
+                     "choosing clears the wait, and a next-step box with no question is no wait")
+        hook("choice", nextStep)
+        hook("reset", #"{"session_id":"\#(session)","hook_event_name":"UserPromptSubmit"}"#)
+        hook("stop", #"{"session_id":"\#(session)","hook_event_name":"Stop"}"#)
+        suite.expect(AgentInputSupport.read(folder: folder, now: Date()).requests.isEmpty,
+                     "a prompt sent before the turn ends drops the pending question")
 
         let disconnected = (try? ClaudeHookSetup.disconnect(home: home)) != nil
         let after = ClaudeHookSetup.readSettings(at: settingsURL) ?? [:]

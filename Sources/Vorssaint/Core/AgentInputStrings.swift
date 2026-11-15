@@ -90,7 +90,7 @@ private extension AgentInputStrings {
         permission: "Permission",
         waitingFormat: "waiting %@",
         settingTitle: "Show when Claude needs you",
-        settingCaption: "A question mark and \"Needs you\" while Claude Code waits for an answer or a permission.",
+        settingCaption: "A question mark and \"Needs you\" while Claude Code waits for an answer, a permission or a choice in the next-step box.",
         connected: "Connected to Claude Code",
         notConnected: "Claude Code isn’t connected",
         unreadable: "Claude Code’s settings file couldn’t be read",

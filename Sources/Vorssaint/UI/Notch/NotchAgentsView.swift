@@ -653,7 +653,7 @@ private struct NotchAgentLiveCard: View {
                     .font(.system(size: 11, weight: .semibold))
                     .lineLimit(1)
                     .truncationMode(.middle)
-                if request != nil { NotchAgentInputTag(text: inputText.needsYou) }
+                if let request { NotchAgentInputTag(text: inputText.needsYou, tint: request.tint) }
                 Spacer(minLength: 4)
                 Text(AgentFormat.clock(now.timeIntervalSince(session.started)))
                     .font(.system(size: 11, weight: .medium))
@@ -696,12 +696,12 @@ private struct NotchAgentLiveCard: View {
     private func quietRow(_ request: AgentInputRequest, now: Date) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 4) {
-                NotchAgentInputGlyph(tint: AgentProvider.claude.tint, size: 9)
+                NotchAgentInputGlyph(tint: request.tint, size: 9)
                 Text(request.project.isEmpty ? AgentProvider.claude.displayName : request.project)
                     .font(.system(size: 11, weight: .semibold))
                     .lineLimit(1)
                     .truncationMode(.middle)
-                NotchAgentInputTag(text: inputText.needsYou)
+                NotchAgentInputTag(text: inputText.needsYou, tint: request.tint)
                 Spacer(minLength: 4)
             }
             waitingLine(request, now: now)
@@ -1102,14 +1102,15 @@ private struct NotchAgentResetsCard: View {
 /// The small tag beside a session waiting on its person.
 struct NotchAgentInputTag: View {
     let text: String
+    var tint: Color = AgentProvider.claude.tint
 
     var body: some View {
         Text(text)
             .font(.system(size: 9, weight: .semibold))
-            .foregroundStyle(AgentProvider.claude.tint)
+            .foregroundStyle(tint)
             .lineLimit(1)
             .padding(.horizontal, 6)
             .padding(.vertical, 1.5)
-            .background(Capsule().fill(AgentProvider.claude.tint.opacity(0.18)))
+            .background(Capsule().fill(tint.opacity(0.18)))
     }
 }

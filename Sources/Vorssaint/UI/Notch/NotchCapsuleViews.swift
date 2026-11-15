@@ -74,7 +74,10 @@ struct NotchCapsuleNoticeView: View {
     private var tint: Color {
         switch notice.event {
         // A warning reads as one in any agent's color; other AI notices wear it.
-        case .agents: return notice.symbol.hasPrefix("exclamationmark") ? .orange : notice.agent?.tint ?? .white
+        case .agents:
+            // A next-step question's "?" is white, as in the strip.
+            if let request = notice.inputRequest { return request.tint }
+            return notice.symbol.hasPrefix("exclamationmark") ? .orange : notice.agent?.tint ?? .white
         case .timer: return .orange
         default: return .white
         }

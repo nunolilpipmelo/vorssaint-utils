@@ -38,7 +38,7 @@ struct NotchAgentStrip: View {
         // walks the preferences for every font, inset and frame.
         let geometry = displayGeometry ?? service.compactActivityGeometry
         let working = working(live)
-        let tint = waiting.isEmpty ? (working.first?.tint ?? .white) : AgentProvider.claude.tint
+        let tint = waiting.isEmpty ? (working.first?.tint ?? .white) : AgentInputRequest.tint(of: waiting)
         let budget = geometry.compactActivityContentHeight - NotchLayout.compactEdgeGap * 2
         let iconSize = min(working.count > 1 ? 11.0 : 14.0, max(8, budget - 4))
         let textSize = NotchAgentSupport.agentStripTextSize(height: geometry.compactActivityContentHeight)
@@ -116,6 +116,18 @@ struct NotchAgentStrip: View {
 
 /// The question mark in dots, in the agent's color, while a session waits
 /// on its person; its still frame when the person asked for reduced motion.
+extension AgentInputRequest {
+    /// Claude's color for a question or a permission; white for a question in
+    /// the app's next-step box, so the two read apart.
+    var tint: Color { reason == .choice ? .white : AgentProvider.claude.tint }
+
+    /// The island's "?" for every waiting session: white only when all of
+    /// them are next-step questions.
+    static func tint(of requests: [AgentInputRequest]) -> Color {
+        requests.allSatisfy { $0.reason == .choice } ? .white : AgentProvider.claude.tint
+    }
+}
+
 struct NotchAgentInputGlyph: View {
     let tint: Color
     let size: CGFloat

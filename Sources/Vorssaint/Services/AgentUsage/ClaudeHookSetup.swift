@@ -27,16 +27,20 @@ enum ClaudeHookSetup {
 
     /// The events and what the script does on each. A question or a
     /// permission prompt sets the wait; an answer, a tool finishing or the
-    /// turn or session ending clears it.
+    /// turn or session ending clears it. A question the Claude app asks in
+    /// its next-step box at the end of a turn is noted when it is shown and
+    /// becomes the wait when the turn ends.
+    static let nextStepTool = "mcp__ccd_turn__wrap_up"
     static let entries: [(event: String, matcher: String?, action: String)] = [
         ("PreToolUse", "AskUserQuestion", "set"),
+        ("PreToolUse", nextStepTool, "choice"),
         ("PermissionRequest", nil, "set"),
         ("Notification", nil, "set"),
         ("PostToolUse", nil, "clear"),
         ("PostToolUseFailure", nil, "clear"),
-        ("UserPromptSubmit", nil, "clear"),
-        ("Stop", nil, "clear"),
-        ("SessionEnd", nil, "clear"),
+        ("UserPromptSubmit", nil, "reset"),
+        ("Stop", nil, "stop"),
+        ("SessionEnd", nil, "reset"),
     ]
 
     static func settingsURL(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {
@@ -197,9 +201,43 @@ enum ClaudeHookSetup {
     SESSION=$(field session_id)
     [[ "$SESSION" =~ ^[0-9a-fA-F-]{36}$ ]] || exit 0
     FILE="$DIR/$SESSION.json"
+    # A next-step question shown this turn, waiting for the turn to end.
+    PENDING="$DIR/.$SESSION.choice"
+    write() {
+        mkdir -p "$DIR"
+        TMP="$DIR/.$SESSION.tmp"
+        rm -f "$TMP"
+        # plutil ships with every Mac; it builds a plist, then writes it as JSON.
+        /usr/bin/plutil -create xml1 "$TMP" 2>/dev/null \
+          && /usr/bin/plutil -insert session_id -string "$SESSION" "$TMP" \
+          && /usr/bin/plutil -insert reason -string "$1" "$TMP" \
+          && /usr/bin/plutil -insert tool -string "$2" "$TMP" \
+          && /usr/bin/plutil -insert cwd -string "$(field cwd)" "$TMP" \
+          && /usr/bin/plutil -insert app -string "${__CFBundleIdentifier:-}" "$TMP" \
+          && /usr/bin/plutil -insert since -float "$(date +%s)" "$TMP" \
+          && /usr/bin/plutil -convert json "$TMP" \
+          && mv -f "$TMP" "$FILE"
+        rm -f "$TMP"
+    }
     case "${1:-}" in
       clear)
         [ -e "$FILE" ] && rm -f "$FILE"
+        ;;
+      reset)
+        rm -f "$FILE" "$PENDING"
+        ;;
+      choice)
+        # Only a box that asks something; a plain summary is not a wait.
+        [ -n "$(field tool_input.ask)" ] || exit 0
+        mkdir -p "$DIR" && : > "$PENDING"
+        ;;
+      stop)
+        if [ -e "$PENDING" ]; then
+          rm -f "$PENDING"
+          write choice next-step
+        else
+          [ -e "$FILE" ] && rm -f "$FILE"
+        fi
         ;;
       set)
         EVENT=$(field hook_event_name)
@@ -212,20 +250,7 @@ enum ClaudeHookSetup {
         fi
         REASON=permission
         [ "$TOOL" = "AskUserQuestion" ] && REASON=question
-        mkdir -p "$DIR"
-        TMP="$DIR/.$SESSION.tmp"
-        rm -f "$TMP"
-        # plutil ships with every Mac; it builds a plist, then writes it as JSON.
-        /usr/bin/plutil -create xml1 "$TMP" 2>/dev/null \
-          && /usr/bin/plutil -insert session_id -string "$SESSION" "$TMP" \
-          && /usr/bin/plutil -insert reason -string "$REASON" "$TMP" \
-          && /usr/bin/plutil -insert tool -string "$TOOL" "$TMP" \
-          && /usr/bin/plutil -insert cwd -string "$(field cwd)" "$TMP" \
-          && /usr/bin/plutil -insert app -string "${__CFBundleIdentifier:-}" "$TMP" \
-          && /usr/bin/plutil -insert since -float "$(date +%s)" "$TMP" \
-          && /usr/bin/plutil -convert json "$TMP" \
-          && mv -f "$TMP" "$FILE"
-        rm -f "$TMP"
+        write "$REASON" "$TOOL"
         ;;
     esac
     exit 0
