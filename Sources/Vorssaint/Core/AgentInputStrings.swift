@@ -104,7 +104,7 @@ private extension AgentInputStrings {
         permission: "Permission",
         waitingFormat: "waiting %@",
         settingTitle: "Show when Claude needs you",
-        settingCaption: "A question mark and \"Needs you\" while Claude Code waits for an answer, or a permission.",
+        settingCaption: "A question mark and \"Needs you\" while Claude Code waits for an answer or a permission.",
         connected: "Connected to Claude Code",
         notConnected: "Claude Code isn’t connected",
         unreadable: "Claude Code’s settings file couldn’t be read",
@@ -154,10 +154,10 @@ private extension AgentInputStrings {
         equalizer: "Equalizador",
         rain: "Chuva",
         twinkle: "Cintilar",
-        nextStep: "Next step",
-        followUp: "Follow-up",
-        followUpTitle: "Include follow-up questions",
-        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
+        nextStep: "Próximo passo",
+        followUp: "Acompanhamento",
+        followUpTitle: "Incluir perguntas de acompanhamento",
+        followUpCaption: "Um ponto de interrogação branco e “Próximo passo” quando o Claude termina uma resposta no app com uma pergunta na caixa de próximo passo."
     )
 
     static let tr = AgentInputStrings(
@@ -186,10 +186,10 @@ private extension AgentInputStrings {
         equalizer: "Ekolayzer",
         rain: "Yağmur",
         twinkle: "Pırıltı",
-        nextStep: "Next step",
-        followUp: "Follow-up",
-        followUpTitle: "Include follow-up questions",
-        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
+        nextStep: "Sonraki adım",
+        followUp: "Takip",
+        followUpTitle: "Takip sorularını dahil et",
+        followUpCaption: "Claude uygulamasında bir yanıt, sonraki adım kutusunda bir soruyla bittiğinde beyaz bir soru işareti ve “Sonraki adım”."
     )
 
     static let ru = AgentInputStrings(
@@ -218,10 +218,10 @@ private extension AgentInputStrings {
         equalizer: "Эквалайзер",
         rain: "Дождь",
         twinkle: "Мерцание",
-        nextStep: "Next step",
-        followUp: "Follow-up",
-        followUpTitle: "Include follow-up questions",
-        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
+        nextStep: "Следующий шаг",
+        followUp: "Уточнение",
+        followUpTitle: "Показывать уточняющие вопросы",
+        followUpCaption: "Белый вопросительный знак и «Следующий шаг», когда ответ Claude в приложении заканчивается вопросом в блоке следующего шага."
     )
 
     static let es = AgentInputStrings(
@@ -250,10 +250,10 @@ private extension AgentInputStrings {
         equalizer: "Ecualizador",
         rain: "Lluvia",
         twinkle: "Destellos",
-        nextStep: "Next step",
-        followUp: "Follow-up",
-        followUpTitle: "Include follow-up questions",
-        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
+        nextStep: "Siguiente paso",
+        followUp: "Seguimiento",
+        followUpTitle: "Incluir preguntas de seguimiento",
+        followUpCaption: "Un signo de interrogación blanco y «Siguiente paso» cuando una respuesta de Claude en la app termina con una pregunta en el cuadro de siguiente paso."
     )
 
     static let sk = AgentInputStrings(
@@ -282,10 +282,10 @@ private extension AgentInputStrings {
         equalizer: "Ekvalizér",
         rain: "Dážď",
         twinkle: "Trblietanie",
-        nextStep: "Next step",
-        followUp: "Follow-up",
-        followUpTitle: "Include follow-up questions",
-        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
+        nextStep: "Ďalší krok",
+        followUp: "Doplňujúca otázka",
+        followUpTitle: "Zahrnúť doplňujúce otázky",
+        followUpCaption: "Biely otáznik a „Ďalší krok“, keď odpoveď Claude v aplikácii skončí otázkou v poli ďalšieho kroku."
     )
 
     static let de = AgentInputStrings(
@@ -314,10 +314,10 @@ private extension AgentInputStrings {
         equalizer: "Equalizer",
         rain: "Regen",
         twinkle: "Funkeln",
-        nextStep: "Next step",
-        followUp: "Follow-up",
-        followUpTitle: "Include follow-up questions",
-        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
+        nextStep: "Nächster Schritt",
+        followUp: "Rückfrage",
+        followUpTitle: "Rückfragen einbeziehen",
+        followUpCaption: "Ein weißes Fragezeichen und „Nächster Schritt“, wenn eine Antwort von Claude in der App mit einer Frage im Feld für den nächsten Schritt endet."
     )
 
     static let fr = AgentInputStrings(
@@ -346,10 +346,10 @@ private extension AgentInputStrings {
         equalizer: "Égaliseur",
         rain: "Pluie",
         twinkle: "Scintillement",
-        nextStep: "Next step",
-        followUp: "Follow-up",
-        followUpTitle: "Include follow-up questions",
-        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
+        nextStep: "Étape suivante",
+        followUp: "Suivi",
+        followUpTitle: "Inclure les questions de suivi",
+        followUpCaption: "Un point d’interrogation blanc et «\u{00A0}Étape suivante\u{00A0}» quand une réponse de Claude dans l’app se termine par une question dans l’encadré de l’étape suivante."
     )
 
     static let it = AgentInputStrings(
@@ -378,10 +378,10 @@ private extension AgentInputStrings {
         equalizer: "Equalizzatore",
         rain: "Pioggia",
         twinkle: "Scintillio",
-        nextStep: "Next step",
-        followUp: "Follow-up",
-        followUpTitle: "Include follow-up questions",
-        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
+        nextStep: "Prossimo passo",
+        followUp: "Seguito",
+        followUpTitle: "Includi le domande di seguito",
+        followUpCaption: "Un punto interrogativo bianco e «Prossimo passo» quando una risposta di Claude nell’app termina con una domanda nel riquadro del prossimo passo."
     )
 
     static let ja = AgentInputStrings(
@@ -410,10 +410,10 @@ private extension AgentInputStrings {
         equalizer: "イコライザ",
         rain: "レイン",
         twinkle: "トゥインクル",
-        nextStep: "Next step",
-        followUp: "Follow-up",
-        followUpTitle: "Include follow-up questions",
-        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
+        nextStep: "次のステップ",
+        followUp: "フォローアップ",
+        followUpTitle: "フォローアップの質問も含める",
+        followUpCaption: "Claudeアプリの応答が次のステップ欄の質問で終わったとき、白い疑問符と「次のステップ」を表示します。"
     )
 
     static let ko = AgentInputStrings(
@@ -442,10 +442,10 @@ private extension AgentInputStrings {
         equalizer: "이퀄라이저",
         rain: "레인",
         twinkle: "트윙클",
-        nextStep: "Next step",
-        followUp: "Follow-up",
-        followUpTitle: "Include follow-up questions",
-        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
+        nextStep: "다음 단계",
+        followUp: "후속 질문",
+        followUpTitle: "후속 질문 포함",
+        followUpCaption: "Claude 앱의 응답이 다음 단계 상자의 질문으로 끝나면 흰색 물음표와 “다음 단계”를 표시합니다."
     )
 
     static let uk = AgentInputStrings(
@@ -474,10 +474,10 @@ private extension AgentInputStrings {
         equalizer: "Еквалайзер",
         rain: "Дощ",
         twinkle: "Мерехтіння",
-        nextStep: "Next step",
-        followUp: "Follow-up",
-        followUpTitle: "Include follow-up questions",
-        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
+        nextStep: "Наступний крок",
+        followUp: "Уточнення",
+        followUpTitle: "Показувати уточнювальні запитання",
+        followUpCaption: "Білий знак питання і «Наступний крок», коли відповідь Claude у застосунку закінчується запитанням у блоці наступного кроку."
     )
 
     static let zhHans = AgentInputStrings(
@@ -506,10 +506,10 @@ private extension AgentInputStrings {
         equalizer: "均衡器",
         rain: "雨滴",
         twinkle: "闪烁",
-        nextStep: "Next step",
-        followUp: "Follow-up",
-        followUpTitle: "Include follow-up questions",
-        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
+        nextStep: "下一步",
+        followUp: "后续",
+        followUpTitle: "包括后续问题",
+        followUpCaption: "Claude 应用中的回复以“下一步”框中的问题结尾时，显示白色问号和“下一步”。"
     )
 
     static let zhHK = AgentInputStrings(
@@ -538,10 +538,10 @@ private extension AgentInputStrings {
         equalizer: "等化器",
         rain: "雨點",
         twinkle: "閃爍",
-        nextStep: "Next step",
-        followUp: "Follow-up",
-        followUpTitle: "Include follow-up questions",
-        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
+        nextStep: "下一步",
+        followUp: "跟進",
+        followUpTitle: "包括跟進問題",
+        followUpCaption: "Claude App 中的回覆以「下一步」框中的問題結尾時，顯示白色問號和「下一步」。"
     )
 
     static let zhTW = AgentInputStrings(
@@ -570,9 +570,9 @@ private extension AgentInputStrings {
         equalizer: "等化器",
         rain: "雨滴",
         twinkle: "閃爍",
-        nextStep: "Next step",
-        followUp: "Follow-up",
-        followUpTitle: "Include follow-up questions",
-        followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box."
+        nextStep: "下一步",
+        followUp: "後續",
+        followUpTitle: "包括後續問題",
+        followUpCaption: "Claude App 中的回覆以「下一步」框中的問題結尾時，顯示白色問號和「下一步」。"
     )
 }
