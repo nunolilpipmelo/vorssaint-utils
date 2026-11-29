@@ -45,6 +45,12 @@ final class WorldClockStore: ObservableObject {
         WorldClockSupport.menuBarZones(pinned: pinned, listed: zones)
     }
 
+    /// Whether this zone can go in the menu bar: it is there already or
+    /// there is room for one more.
+    func canPin(_ id: String) -> Bool {
+        WorldClockSupport.canPin(id, in: menuBarZones)
+    }
+
     func isPinned(_ id: String) -> Bool {
         menuBarZones.contains(id)
     }

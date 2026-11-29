@@ -11,7 +11,9 @@ import Foundation
 /// travel instead of freezing the zone it had when it was added.
 enum WorldClockSupport {
     static let localID = "local"
-    static let maxMenuBarZones = 2
+    /// Two columns of two: more would crowd the menu bar, and a notched
+    /// Mac hides what does not fit.
+    static let maxMenuBarZones = 4
     /// The timeline moves in quarter hours, a day either way.
     static let scrubStepMinutes = 15
     static let scrubRangeMinutes = 24 * 60
@@ -46,11 +48,16 @@ enum WorldClockSupport {
         return Array(listed.filter { pinnedSet.contains($0) }.prefix(maxMenuBarZones))
     }
 
-    /// Pinning past the limit drops the oldest pin, so the newest choice
-    /// always lands in the menu bar.
+    /// Unpins a pinned zone, or pins one while there is room. At the limit
+    /// nothing changes: the panel shows the limit instead of quietly
+    /// dropping another clock.
     static func togglingPin(_ id: String, in pinned: [String]) -> [String] {
         if pinned.contains(id) { return pinned.filter { $0 != id } }
-        return Array((pinned + [id]).suffix(maxMenuBarZones))
+        return canPin(id, in: pinned) ? pinned + [id] : pinned
+    }
+
+    static func canPin(_ id: String, in pinned: [String]) -> Bool {
+        pinned.contains(id) || pinned.count < maxMenuBarZones
     }
 
     // MARK: - Zones and names
@@ -257,6 +264,40 @@ enum WorldClockSupport {
 
         /// The single-line form, used when only one zone is pinned.
         var joined: String { label.map { "\($0) \(time)" } ?? time }
+    }
+
+    /// Which column holds the single clock when three are pinned.
+    enum LoneSide: String, CaseIterable {
+        case left, right
+    }
+
+    /// Where a clock alone in its column sits; `larger` fills the column at
+    /// a metric's size, as a lone clock always looked.
+    enum LonePosition: String, CaseIterable {
+        case top, middle, bottom, larger
+    }
+
+    struct MenuBarLayout: Hashable {
+        var loneSide: LoneSide = .right
+        var lonePosition: LonePosition = .larger
+
+        static func saved(in defaults: UserDefaults = .standard) -> Self {
+            Self(loneSide: defaults.string(forKey: DefaultsKey.worldClockLoneSide).flatMap(LoneSide.init) ?? .right,
+                 lonePosition: defaults.string(forKey: DefaultsKey.worldClockLonePosition)
+                    .flatMap(LonePosition.init) ?? .larger)
+        }
+    }
+
+    /// The clocks in columns of up to two, in list order: with three, the
+    /// lone one sits on the chosen side.
+    static func menuBarColumns(_ lines: [MenuBarLine], loneSide: LoneSide) -> [[MenuBarLine]] {
+        let lines = Array(lines.prefix(maxMenuBarZones))
+        switch lines.count {
+        case 0: return []
+        case 1, 2: return [lines]
+        case 3: return loneSide == .left ? [[lines[0]], [lines[1], lines[2]]] : [[lines[0], lines[1]], [lines[2]]]
+        default: return [[lines[0], lines[1]], [lines[2], lines[3]]]
+        }
     }
 
     static func menuBarLines(now: Date,

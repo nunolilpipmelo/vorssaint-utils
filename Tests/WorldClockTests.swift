@@ -23,10 +23,39 @@ enum WorldClockContract {
         suite.expect(WorldClockSupport.menuBarZones(pinned: ["Asia/Tokyo", "local", "Europe/Paris"],
                                                     listed: ["local", "Europe/Lisbon", "Asia/Tokyo"])
                         == ["local", "Asia/Tokyo"],
-                     "the menu bar shows listed pins in list order, two at most")
+                     "the menu bar shows listed pins in list order")
+        let four = ["local", "Europe/Lisbon", "Asia/Tokyo", "America/New_York"]
+        suite.expect(WorldClockSupport.menuBarZones(pinned: four + ["Europe/Paris"], listed: four + ["Europe/Paris"]) == four,
+                     "the menu bar shows four zones at most")
         suite.expect(WorldClockSupport.togglingPin("Asia/Tokyo", in: ["local", "Europe/Lisbon"])
-                        == ["Europe/Lisbon", "Asia/Tokyo"],
-                     "pinning a third zone drops the oldest pin")
+                        == ["local", "Europe/Lisbon", "Asia/Tokyo"]
+                        && WorldClockSupport.togglingPin("Europe/Paris", in: four) == four
+                        && !WorldClockSupport.canPin("Europe/Paris", in: four)
+                        && WorldClockSupport.canPin("Asia/Tokyo", in: four),
+                     "pinning adds up to four zones, and at the limit a fifth is refused instead of dropping one")
+
+        // Columns in the menu bar
+        let lines = ["A", "B", "C", "D"].map { WorldClockSupport.MenuBarLine(label: $0, time: "09:00") }
+        func shape(_ count: Int, _ side: WorldClockSupport.LoneSide) -> [[String]] {
+            WorldClockSupport.menuBarColumns(Array(lines.prefix(count)), loneSide: side).map { $0.compactMap(\.label) }
+        }
+        suite.expect(shape(0, .right).isEmpty && shape(1, .left) == [["A"]] && shape(2, .left) == [["A", "B"]]
+                        && shape(3, .right) == [["A", "B"], ["C"]] && shape(3, .left) == [["A"], ["B", "C"]]
+                        && shape(4, .left) == [["A", "B"], ["C", "D"]],
+                     "clocks fill columns of two in list order, with a lone third on the chosen side")
+        let layoutDomain = "com.vorssaint.tests.world-clock-layout"
+        let layoutDefaults = UserDefaults(suiteName: layoutDomain)!
+        layoutDefaults.removePersistentDomain(forName: layoutDomain)
+        defer { layoutDefaults.removePersistentDomain(forName: layoutDomain) }
+        let fresh = WorldClockSupport.MenuBarLayout.saved(in: layoutDefaults)
+        layoutDefaults.set("left", forKey: DefaultsKey.worldClockLoneSide)
+        layoutDefaults.set("bottom", forKey: DefaultsKey.worldClockLonePosition)
+        let chosen = WorldClockSupport.MenuBarLayout.saved(in: layoutDefaults)
+        layoutDefaults.set("sideways", forKey: DefaultsKey.worldClockLoneSide)
+        suite.expect(fresh == WorldClockSupport.MenuBarLayout(loneSide: .right, lonePosition: .larger)
+                        && chosen == WorldClockSupport.MenuBarLayout(loneSide: .left, lonePosition: .bottom)
+                        && WorldClockSupport.MenuBarLayout.saved(in: layoutDefaults).loneSide == .right,
+                     "a lone clock defaults to the right and larger, as one clock always looked, and ignores unknown values")
         suite.expect(WorldClockSupport.togglingPin("local", in: ["local", "Europe/Lisbon"]) == ["Europe/Lisbon"],
                      "pinning a pinned zone unpins it")
 

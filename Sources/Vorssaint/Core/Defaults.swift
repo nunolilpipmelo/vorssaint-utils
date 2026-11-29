@@ -431,6 +431,8 @@ enum DefaultsKey {
     static let worldClockZones = "worldClockZones"
     static let worldClockMenuBarZones = "worldClockMenuBarZones"
     static let worldClockMenuBarLabels = "worldClockMenuBarLabels"
+    static let worldClockLoneSide = "worldClockLoneSide"
+    static let worldClockLonePosition = "worldClockLonePosition"
     static let worldClockDragLeftForward = "worldClockDragLeftForward"
     // Per zone: the user's own label (text and/or emoji) for the panel and menu bar.
     static let worldClockShortLabels = "worldClockShortLabels"
@@ -1723,6 +1725,8 @@ enum Defaults {
         DefaultsKey.worldClockZones: WorldClockSupport.localID,
         DefaultsKey.worldClockMenuBarZones: WorldClockSupport.localID,
         DefaultsKey.worldClockMenuBarLabels: false,
+        DefaultsKey.worldClockLoneSide: "right",
+        DefaultsKey.worldClockLonePosition: "larger",
         DefaultsKey.worldClockDragLeftForward: false,
         DefaultsKey.worldClockShortLabels: [String: String](),
         DefaultsKey.worldClockWorkHoursEnabled: true,

@@ -12,6 +12,8 @@ struct WorldClockSection: View {
     @ObservedObject private var store = WorldClockStore.shared
     @AppStorage(DefaultsKey.menuBarWorldClock) private var showInMenuBar = false
     @AppStorage(DefaultsKey.worldClockMenuBarLabels) private var showLabels = false
+    @AppStorage(DefaultsKey.worldClockLoneSide) private var loneSide = WorldClockSupport.LoneSide.right.rawValue
+    @AppStorage(DefaultsKey.worldClockLonePosition) private var lonePosition = WorldClockSupport.LonePosition.larger.rawValue
     @AppStorage(DefaultsKey.worldClockDragLeftForward) private var dragLeftGoesForward = false
     @AppStorage(DefaultsKey.worldClockWorkHoursEnabled) private var workHoursEnabled = true
     @AppStorage(DefaultsKey.worldClockWorkStart) private var workStart = WorldClockSupport.defaultWorkStartMinute
@@ -158,6 +160,14 @@ struct WorldClockSection: View {
                 Toggle(strings.showLabels, isOn: $showLabels)
                     .frame(height: Self.optionRowHeight)
                     .disabled(!showInMenuBar)
+                choiceRow(strings.loneSide, selection: $loneSide,
+                          choices: [(WorldClockSupport.LoneSide.left.rawValue, strings.left),
+                                    (WorldClockSupport.LoneSide.right.rawValue, strings.right)])
+                choiceRow(strings.lonePosition, selection: $lonePosition,
+                          choices: [(WorldClockSupport.LonePosition.top.rawValue, strings.top),
+                                    (WorldClockSupport.LonePosition.middle.rawValue, strings.middle),
+                                    (WorldClockSupport.LonePosition.bottom.rawValue, strings.bottom),
+                                    (WorldClockSupport.LonePosition.larger.rawValue, strings.larger)])
                 Text(strings.menuBarLimit)
                     .font(.system(size: 9.5))
                     .foregroundStyle(.secondary)
@@ -170,6 +180,27 @@ struct WorldClockSection: View {
     }
 
     private static let optionRowHeight: CGFloat = 20
+
+    /// A label and a small segmented choice on one option row, for where a
+    /// clock alone in its column goes.
+    private func choiceRow(_ title: String, selection: Binding<String>,
+                           choices: [(value: String, title: String)]) -> some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .lineLimit(1)
+                .padding(.leading, 20)
+            Spacer(minLength: 4)
+            Picker(title, selection: selection) {
+                ForEach(choices, id: \.value) { Text($0.title).tag($0.value) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .controlSize(.mini)
+            .fixedSize()
+        }
+        .frame(height: Self.optionRowHeight + 2)
+        .disabled(!showInMenuBar)
+    }
 
     private func optionGroup<Content: View>(_ title: String,
                                             @ViewBuilder content: () -> Content) -> some View {
@@ -258,8 +289,10 @@ private struct WorldClockRow: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .opacity(pinned || hovering ? 1 : 0.35)
-                    .help(pinned ? strings.hideFromMenuBar : strings.showInMenuBar)
+                    .disabled(!store.canPin(id))
+                    .opacity(pinned || (hovering && store.canPin(id)) ? 1 : 0.35)
+                    .help(pinned ? strings.hideFromMenuBar
+                          : store.canPin(id) ? strings.showInMenuBar : strings.menuBarLimit)
                 }
                 Text(WorldClockSupport.timeString(shown, in: zone))
                     .font(.system(size: 15, weight: .semibold).monospacedDigit())
@@ -281,6 +314,7 @@ private struct WorldClockRow: View {
         .onHover { hovering = $0 }
         .contextMenu {
             Button(pinned ? strings.hideFromMenuBar : strings.showInMenuBar) { store.togglePin(id) }
+                .disabled(!store.canPin(id))
             Divider()
             Button {
                 store.move(id, by: -1)

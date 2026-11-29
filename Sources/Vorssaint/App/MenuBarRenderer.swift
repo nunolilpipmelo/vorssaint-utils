@@ -216,7 +216,8 @@ enum MenuBarSegment {
     case networkBlock(down: String, up: String, style: MenuBarBlockStyle)
     case diskActivityBlock(read: String, write: String, style: MenuBarBlockStyle)
     /// One or two clock lines; `reservedTime` is the widest time it may need.
-    case clockBlock(lines: [WorldClockSupport.MenuBarLine], reservedTime: String, style: MenuBarBlockStyle)
+    case clockBlock(lines: [WorldClockSupport.MenuBarLine], reservedTime: String, style: MenuBarBlockStyle,
+                    layout: WorldClockSupport.MenuBarLayout = .init())
     case batteryBlock(percent: Int, isCharging: Bool, externalConnected: Bool,
                       warning: BatteryWarning = .none, style: MenuBarBlockStyle)
     case dot(MemoryPressure)
@@ -615,7 +616,8 @@ enum MenuBarRenderer {
                 if !lines.isEmpty {
                     groups.append([.clockBlock(lines: lines,
                                                reservedTime: WorldClockSupport.menuBarReservedTime(),
-                                               style: style)])
+                                               style: style,
+                                               layout: .saved(in: defaults))])
                 }
             case .fanSpeed:
                 if let value = FanControlPolicy.menuBarValue(for: snapshot.fanSpeeds) {
@@ -776,8 +778,8 @@ enum MenuBarRenderer {
                 result.append(networkBlockAttachment(down: down, up: up, style: style))
             case let .diskActivityBlock(read, write, style):
                 result.append(diskActivityBlockAttachment(read: read, write: write, style: style))
-            case let .clockBlock(lines, reservedTime, style):
-                result.append(clockBlockAttachment(lines: lines, reservedTime: reservedTime, style: style))
+            case let .clockBlock(lines, reservedTime, style, layout):
+                result.append(clockBlockAttachment(lines: lines, reservedTime: reservedTime, style: style, layout: layout))
             case let .batteryBlock(percent, isCharging, externalConnected, warning, style):
                 result.append(batteryBlockAttachment(percent: percent,
                                                      isCharging: isCharging,
@@ -864,8 +866,9 @@ enum MenuBarRenderer {
 
     private static func clockBlockAttachment(lines: [WorldClockSupport.MenuBarLine],
                                              reservedTime: String,
-                                             style: MenuBarBlockStyle) -> NSAttributedString {
-        let image = clockBlockImage(lines: lines, reservedTime: reservedTime, style: style)
+                                             style: MenuBarBlockStyle,
+                                             layout: WorldClockSupport.MenuBarLayout) -> NSAttributedString {
+        let image = clockBlockImage(lines: lines, reservedTime: reservedTime, style: style, layout: layout)
         let attachment = NSTextAttachment()
         attachment.image = image
         attachment.bounds = NSRect(x: 0,
@@ -885,51 +888,82 @@ enum MenuBarRenderer {
     /// The gap between a label and its time on a stacked line.
     static let clockLabelGap: CGFloat = 4
 
-    /// One time centered at the size of a metric value, or two stacked at
-    /// the size of the network rates: labels flush left, times flush right,
-    /// so the times line up whatever the labels' lengths.
-    private static func clockBlockImage(lines: [WorldClockSupport.MenuBarLine],
-                                        reservedTime: String,
-                                        style: MenuBarBlockStyle) -> NSImage {
+    /// The space between two columns of clocks.
+    static let clockColumnGap: CGFloat = 8
+
+    /// Whether a column's single clock is drawn at a metric's size.
+    static func clockColumnIsLarge(_ column: [WorldClockSupport.MenuBarLine],
+                                   layout: WorldClockSupport.MenuBarLayout) -> Bool {
+        column.count == 1 && layout.lonePosition == .larger
+    }
+
+    /// Up to four clocks in columns of two at the size of the network rates:
+    /// labels flush left, times flush right, so the times line up whatever
+    /// the labels' lengths. A clock alone in its column sits at the top,
+    /// middle or bottom, or fills it at a metric value's size.
+    static func clockBlockImage(lines: [WorldClockSupport.MenuBarLine],
+                                reservedTime: String,
+                                style: MenuBarBlockStyle,
+                                layout: WorldClockSupport.MenuBarLayout = .init()) -> NSImage {
         let linesKey = lines.map { "\($0.label ?? "")\u{1F}\($0.time)" }.joined(separator: "|")
-        let cacheKey = "clock|\(linesKey)|\(reservedTime)|\(style)" as NSString
+        let cacheKey = "clock|\(linesKey)|\(reservedTime)|\(style)|\(layout.loneSide)|\(layout.lonePosition)" as NSString
         if let cached = blockImageCache.object(forKey: cacheKey) { return cached }
 
-        let font = clockBlockFont(lineCount: lines.count, style: style)
-        let attrs = dynamicTextAttributes(font: font)
-        let sizing: [NSAttributedString.Key: Any] = [.font: font]
-        func width(_ text: String) -> CGFloat { (text as NSString).size(withAttributes: sizing).width }
-        let stacked = lines.count > 1
-        let timeWidth = ([reservedTime] + lines.map(\.time)).map(width).max() ?? 30
-        let labelWidth = lines.compactMap(\.label).map(width).max() ?? 0
-        let contentWidth: CGFloat
-        if stacked {
-            contentWidth = labelWidth > 0 ? labelWidth + clockLabelGap + timeWidth : timeWidth
-        } else {
-            contentWidth = max(width(lines.first?.joined ?? ""), width(reservedTime))
+        let columns = WorldClockSupport.menuBarColumns(lines, loneSide: layout.loneSide)
+        let small = clockBlockFont(lineCount: 2, style: style)
+        let large = clockBlockFont(lineCount: 1, style: style)
+        func width(_ text: String, _ font: NSFont) -> CGFloat {
+            (text as NSString).size(withAttributes: [.font: font]).width
         }
+        // Each column's width, measured with its own labels and the widest
+        // possible time so it keeps its width as the minutes change.
+        let widths: [CGFloat] = columns.map { column in
+            if clockColumnIsLarge(column, layout: layout) {
+                return max(width(column[0].joined, large), width(reservedTime, large))
+            }
+            let timeWidth = ([reservedTime] + column.map(\.time)).map { width($0, small) }.max() ?? 30
+            let labelWidth = column.compactMap(\.label).map { width($0, small) }.max() ?? 0
+            return labelWidth > 0 ? labelWidth + clockLabelGap + timeWidth : timeWidth
+        }
+        let contentWidth = widths.reduce(0, +) + clockColumnGap * CGFloat(max(0, columns.count - 1))
         let imageSize = NSSize(width: ceil(contentWidth) + (style == .readable ? 1.5 : 1.0),
                                height: style == .readable ? 22 : 20)
         let lineHeight = networkBlockLineHeight(style: style)
         let image = NSImage(size: imageSize, flipped: false) { rect in
             NSColor.clear.setFill()
             rect.fill()
-            let textHeight = (reservedTime as NSString).size(withAttributes: sizing).height
-            if stacked {
-                let bottomY = (imageSize.height - (lineHeight + textHeight)) / 2
-                for (index, line) in lines.prefix(2).enumerated() {
-                    let y = bottomY + lineHeight * CGFloat(1 - index)
-                    if let label = line.label {
-                        (label as NSString).draw(at: NSPoint(x: 0.5, y: y), withAttributes: attrs)
+            let smallAttrs = dynamicTextAttributes(font: small)
+            let smallHeight = (reservedTime as NSString).size(withAttributes: [.font: small]).height
+            let bottomY = (imageSize.height - (lineHeight + smallHeight)) / 2
+            var left: CGFloat = 0.5
+            for (column, columnWidth) in zip(columns, widths) {
+                if clockColumnIsLarge(column, layout: layout) {
+                    let attrs = dynamicTextAttributes(font: large)
+                    let text = column[0].joined
+                    let height = (reservedTime as NSString).size(withAttributes: [.font: large]).height
+                    (text as NSString).draw(at: NSPoint(x: left + max(0, (columnWidth - width(text, large)) / 2),
+                                                        y: (imageSize.height - height) / 2),
+                                            withAttributes: attrs)
+                } else {
+                    for (index, line) in column.enumerated() {
+                        let y: CGFloat
+                        if column.count == 2 {
+                            y = bottomY + lineHeight * CGFloat(1 - index)
+                        } else {
+                            switch layout.lonePosition {
+                            case .top: y = bottomY + lineHeight
+                            case .bottom: y = bottomY
+                            case .middle, .larger: y = (imageSize.height - smallHeight) / 2
+                            }
+                        }
+                        if let label = line.label {
+                            (label as NSString).draw(at: NSPoint(x: left, y: y), withAttributes: smallAttrs)
+                        }
+                        let x = left + columnWidth - width(line.time, small)
+                        (line.time as NSString).draw(at: NSPoint(x: x, y: y), withAttributes: smallAttrs)
                     }
-                    let x = imageSize.width - width(line.time) - 0.5
-                    (line.time as NSString).draw(at: NSPoint(x: x, y: y), withAttributes: attrs)
                 }
-            } else if let line = lines.first {
-                let text = line.joined
-                (text as NSString).draw(at: NSPoint(x: max(0, (imageSize.width - width(text)) / 2),
-                                                    y: (imageSize.height - textHeight) / 2),
-                                        withAttributes: attrs)
+                left += columnWidth + clockColumnGap
             }
             return true
         }
