@@ -234,6 +234,15 @@ enum AgentDotAnimationContract {
         let done = AgentDotAnimation.done
         suite.expect(!done.loops && done.frameIndex(elapsed: 60) == done.frames.count - 1,
                      "the done tick plays once and holds its last frame")
+        let start = Date(timeIntervalSince1970: 1_000)
+        let doneDates = Array(IteratorSequence(done.frameDates(from: start, start: start)))
+        let lateDates = Array(IteratorSequence(done.frameDates(from: start.addingTimeInterval(60), start: start)))
+        let bloomDates = bloom.frameDates(from: start.addingTimeInterval(60), start: start)
+        let laterBloom = (0..<100).compactMap { _ in bloomDates.next() }
+        suite.expect(doneDates.count == done.frames.count && doneDates.first == start
+                        && lateDates.isEmpty && laterBloom.count == 100
+                        && laterBloom.first.map { $0 <= start.addingTimeInterval(60) } == true,
+                     "the done tick schedules one update per frame and none once finished, while a looping animation keeps going")
         suite.expect(AgentDotAnimation.question.level(frame: 0, column: 2, row: 4) == 1
                         && AgentDotAnimation.question.level(frame: 1, column: 2, row: 4) == 0
                         && AgentDotAnimation.nextStep.level(frame: 1, column: 0, row: 2) == AgentDotAnimation.dimLevel
