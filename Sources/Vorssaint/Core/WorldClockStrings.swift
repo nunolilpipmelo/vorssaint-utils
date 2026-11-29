@@ -105,7 +105,7 @@ private extension WorldClockFeatureStrings {
         yesterday: "Ontem",
         showInMenuBar: "Mostrar na barra de menus",
         hideFromMenuBar: "Remover da barra de menus",
-        menuBarLimit: "Up to four time zones",
+        menuBarLimit: "Até quatro fusos horários",
         remove: "Remover",
         showLabels: "Mostrar nomes das cidades",
         timelineHelp: "Arraste a linha do tempo para ver outro horário em cada cidade",
@@ -115,14 +115,14 @@ private extension WorldClockFeatureStrings {
         workingHoursTo: "até",
         dayBarsHeading: "Barras do dia",
         menuBarHeading: "Barra de menus",
-        loneSide: "Lone clock side",
-        lonePosition: "Lone clock position",
-        left: "Left",
-        right: "Right",
-        top: "Top",
-        middle: "Middle",
-        bottom: "Bottom",
-        larger: "Larger"
+        loneSide: "Lado do relógio isolado",
+        lonePosition: "Posição do relógio isolado",
+        left: "Esquerda",
+        right: "Direita",
+        top: "Topo",
+        middle: "Meio",
+        bottom: "Base",
+        larger: "Maior"
     )
 
     static let tr = WorldClockFeatureStrings(
@@ -138,7 +138,7 @@ private extension WorldClockFeatureStrings {
         yesterday: "Dün",
         showInMenuBar: "Menü çubuğunda göster",
         hideFromMenuBar: "Menü çubuğundan kaldır",
-        menuBarLimit: "Up to four time zones",
+        menuBarLimit: "En fazla dört saat dilimi",
         remove: "Kaldır",
         showLabels: "Şehir etiketlerini göster",
         timelineHelp: "Her şehirde başka bir saati görmek için zaman çizelgesini sürükle",
@@ -148,14 +148,14 @@ private extension WorldClockFeatureStrings {
         workingHoursTo: "–",
         dayBarsHeading: "Gün çubukları",
         menuBarHeading: "Menü çubuğu",
-        loneSide: "Lone clock side",
-        lonePosition: "Lone clock position",
-        left: "Left",
-        right: "Right",
-        top: "Top",
-        middle: "Middle",
-        bottom: "Bottom",
-        larger: "Larger"
+        loneSide: "Tek saatin yönü",
+        lonePosition: "Tek saatin konumu",
+        left: "Sol",
+        right: "Sağ",
+        top: "Üst",
+        middle: "Orta",
+        bottom: "Alt",
+        larger: "Büyük"
     )
 
     static let ru = WorldClockFeatureStrings(
@@ -171,7 +171,7 @@ private extension WorldClockFeatureStrings {
         yesterday: "Вчера",
         showInMenuBar: "Показывать в строке меню",
         hideFromMenuBar: "Убрать из строки меню",
-        menuBarLimit: "Up to four time zones",
+        menuBarLimit: "До четырёх часовых поясов",
         remove: "Удалить",
         showLabels: "Показывать названия городов",
         timelineHelp: "Перетащите шкалу, чтобы увидеть другое время во всех городах",
@@ -181,14 +181,14 @@ private extension WorldClockFeatureStrings {
         workingHoursTo: "–",
         dayBarsHeading: "Шкалы дня",
         menuBarHeading: "Строка меню",
-        loneSide: "Lone clock side",
-        lonePosition: "Lone clock position",
-        left: "Left",
-        right: "Right",
-        top: "Top",
-        middle: "Middle",
-        bottom: "Bottom",
-        larger: "Larger"
+        loneSide: "Сторона одиночных часов",
+        lonePosition: "Положение одиночных часов",
+        left: "Слева",
+        right: "Справа",
+        top: "Сверху",
+        middle: "По центру",
+        bottom: "Снизу",
+        larger: "Крупнее"
     )
 
     static let es = WorldClockFeatureStrings(
@@ -204,7 +204,7 @@ private extension WorldClockFeatureStrings {
         yesterday: "Ayer",
         showInMenuBar: "Mostrar en la barra de menús",
         hideFromMenuBar: "Quitar de la barra de menús",
-        menuBarLimit: "Up to four time zones",
+        menuBarLimit: "Hasta cuatro zonas horarias",
         remove: "Eliminar",
         showLabels: "Mostrar nombres de ciudades",
         timelineHelp: "Arrastra la línea de tiempo para ver otra hora en cada ciudad",
@@ -214,14 +214,14 @@ private extension WorldClockFeatureStrings {
         workingHoursTo: "a",
         dayBarsHeading: "Barras del día",
         menuBarHeading: "Barra de menús",
-        loneSide: "Lone clock side",
-        lonePosition: "Lone clock position",
-        left: "Left",
-        right: "Right",
-        top: "Top",
-        middle: "Middle",
-        bottom: "Bottom",
-        larger: "Larger"
+        loneSide: "Lado del reloj solo",
+        lonePosition: "Posición del reloj solo",
+        left: "Izquierda",
+        right: "Derecha",
+        top: "Arriba",
+        middle: "Centro",
+        bottom: "Abajo",
+        larger: "Más grande"
     )
 
     static let sk = WorldClockFeatureStrings(
@@ -237,7 +237,7 @@ private extension WorldClockFeatureStrings {
         yesterday: "Včera",
         showInMenuBar: "Zobraziť na lište ponuky",
         hideFromMenuBar: "Odstrániť z lišty ponuky",
-        menuBarLimit: "Up to four time zones",
+        menuBarLimit: "Najviac štyri časové pásma",
         remove: "Odstrániť",
         showLabels: "Zobraziť názvy miest",
         timelineHelp: "Potiahnutím časovej osi zobrazíte iný čas vo všetkých mestách",
@@ -247,14 +247,14 @@ private extension WorldClockFeatureStrings {
         workingHoursTo: "–",
         dayBarsHeading: "Pruhy dňa",
         menuBarHeading: "Lišta ponuky",
-        loneSide: "Lone clock side",
-        lonePosition: "Lone clock position",
-        left: "Left",
-        right: "Right",
-        top: "Top",
-        middle: "Middle",
-        bottom: "Bottom",
-        larger: "Larger"
+        loneSide: "Strana samostatných hodín",
+        lonePosition: "Poloha samostatných hodín",
+        left: "Vľavo",
+        right: "Vpravo",
+        top: "Hore",
+        middle: "Stred",
+        bottom: "Dole",
+        larger: "Väčšie"
     )
 
     static let de = WorldClockFeatureStrings(
@@ -270,7 +270,7 @@ private extension WorldClockFeatureStrings {
         yesterday: "Gestern",
         showInMenuBar: "In der Menüleiste zeigen",
         hideFromMenuBar: "Aus der Menüleiste entfernen",
-        menuBarLimit: "Up to four time zones",
+        menuBarLimit: "Bis zu vier Zeitzonen",
         remove: "Entfernen",
         showLabels: "Städtenamen zeigen",
         timelineHelp: "Zieh die Zeitleiste, um eine andere Uhrzeit in jeder Stadt zu sehen",
@@ -280,14 +280,14 @@ private extension WorldClockFeatureStrings {
         workingHoursTo: "bis",
         dayBarsHeading: "Tagesbalken",
         menuBarHeading: "Menüleiste",
-        loneSide: "Lone clock side",
-        lonePosition: "Lone clock position",
-        left: "Left",
-        right: "Right",
-        top: "Top",
-        middle: "Middle",
-        bottom: "Bottom",
-        larger: "Larger"
+        loneSide: "Seite der einzelnen Uhr",
+        lonePosition: "Position der einzelnen Uhr",
+        left: "Links",
+        right: "Rechts",
+        top: "Oben",
+        middle: "Mitte",
+        bottom: "Unten",
+        larger: "Größer"
     )
 
     static let fr = WorldClockFeatureStrings(
@@ -303,7 +303,7 @@ private extension WorldClockFeatureStrings {
         yesterday: "Hier",
         showInMenuBar: "Afficher dans la barre des menus",
         hideFromMenuBar: "Retirer de la barre des menus",
-        menuBarLimit: "Up to four time zones",
+        menuBarLimit: "Jusqu’à quatre fuseaux horaires",
         remove: "Supprimer",
         showLabels: "Afficher le nom des villes",
         timelineHelp: "Faites glisser la frise pour voir une autre heure dans chaque ville",
@@ -313,14 +313,14 @@ private extension WorldClockFeatureStrings {
         workingHoursTo: "à",
         dayBarsHeading: "Barres du jour",
         menuBarHeading: "Barre des menus",
-        loneSide: "Lone clock side",
-        lonePosition: "Lone clock position",
-        left: "Left",
-        right: "Right",
-        top: "Top",
-        middle: "Middle",
-        bottom: "Bottom",
-        larger: "Larger"
+        loneSide: "Côté de l’horloge seule",
+        lonePosition: "Position de l’horloge seule",
+        left: "Gauche",
+        right: "Droite",
+        top: "Haut",
+        middle: "Milieu",
+        bottom: "Bas",
+        larger: "Plus grande"
     )
 
     static let it = WorldClockFeatureStrings(
@@ -336,7 +336,7 @@ private extension WorldClockFeatureStrings {
         yesterday: "Ieri",
         showInMenuBar: "Mostra nella barra dei menu",
         hideFromMenuBar: "Rimuovi dalla barra dei menu",
-        menuBarLimit: "Up to four time zones",
+        menuBarLimit: "Fino a quattro fusi orari",
         remove: "Rimuovi",
         showLabels: "Mostra i nomi delle città",
         timelineHelp: "Trascina la linea del tempo per vedere un altro orario in ogni città",
@@ -346,14 +346,14 @@ private extension WorldClockFeatureStrings {
         workingHoursTo: "–",
         dayBarsHeading: "Barre del giorno",
         menuBarHeading: "Barra dei menu",
-        loneSide: "Lone clock side",
-        lonePosition: "Lone clock position",
-        left: "Left",
-        right: "Right",
-        top: "Top",
-        middle: "Middle",
-        bottom: "Bottom",
-        larger: "Larger"
+        loneSide: "Lato dell’orologio singolo",
+        lonePosition: "Posizione dell’orologio singolo",
+        left: "Sinistra",
+        right: "Destra",
+        top: "In alto",
+        middle: "Al centro",
+        bottom: "In basso",
+        larger: "Più grande"
     )
 
     static let ja = WorldClockFeatureStrings(
@@ -369,7 +369,7 @@ private extension WorldClockFeatureStrings {
         yesterday: "昨日",
         showInMenuBar: "メニューバーに表示",
         hideFromMenuBar: "メニューバーから削除",
-        menuBarLimit: "Up to four time zones",
+        menuBarLimit: "最大4つのタイムゾーン",
         remove: "削除",
         showLabels: "都市名を表示",
         timelineHelp: "タイムラインをドラッグすると各都市の別の時刻を確認できます",
@@ -379,14 +379,14 @@ private extension WorldClockFeatureStrings {
         workingHoursTo: "〜",
         dayBarsHeading: "1日のバー",
         menuBarHeading: "メニューバー",
-        loneSide: "Lone clock side",
-        lonePosition: "Lone clock position",
-        left: "Left",
-        right: "Right",
-        top: "Top",
-        middle: "Middle",
-        bottom: "Bottom",
-        larger: "Larger"
+        loneSide: "単独の時計の左右",
+        lonePosition: "単独の時計の配置",
+        left: "左",
+        right: "右",
+        top: "上",
+        middle: "中央",
+        bottom: "下",
+        larger: "大きく"
     )
 
     static let ko = WorldClockFeatureStrings(
@@ -402,7 +402,7 @@ private extension WorldClockFeatureStrings {
         yesterday: "어제",
         showInMenuBar: "메뉴 막대에 표시",
         hideFromMenuBar: "메뉴 막대에서 제거",
-        menuBarLimit: "Up to four time zones",
+        menuBarLimit: "최대 네 개의 시간대",
         remove: "제거",
         showLabels: "도시 이름 표시",
         timelineHelp: "타임라인을 드래그하면 모든 도시의 다른 시간을 볼 수 있습니다",
@@ -412,14 +412,14 @@ private extension WorldClockFeatureStrings {
         workingHoursTo: "~",
         dayBarsHeading: "하루 막대",
         menuBarHeading: "메뉴 막대",
-        loneSide: "Lone clock side",
-        lonePosition: "Lone clock position",
-        left: "Left",
-        right: "Right",
-        top: "Top",
-        middle: "Middle",
-        bottom: "Bottom",
-        larger: "Larger"
+        loneSide: "단독 시계 좌우 위치",
+        lonePosition: "단독 시계 세로 위치",
+        left: "왼쪽",
+        right: "오른쪽",
+        top: "위",
+        middle: "가운데",
+        bottom: "아래",
+        larger: "크게"
     )
 
     static let uk = WorldClockFeatureStrings(
@@ -435,7 +435,7 @@ private extension WorldClockFeatureStrings {
         yesterday: "Учора",
         showInMenuBar: "Показувати в рядку меню",
         hideFromMenuBar: "Прибрати з рядка меню",
-        menuBarLimit: "Up to four time zones",
+        menuBarLimit: "До чотирьох часових поясів",
         remove: "Видалити",
         showLabels: "Показувати назви міст",
         timelineHelp: "Перетягніть шкалу, щоб побачити інший час у кожному місті",
@@ -445,14 +445,14 @@ private extension WorldClockFeatureStrings {
         workingHoursTo: "–",
         dayBarsHeading: "Шкали дня",
         menuBarHeading: "Рядок меню",
-        loneSide: "Lone clock side",
-        lonePosition: "Lone clock position",
-        left: "Left",
-        right: "Right",
-        top: "Top",
-        middle: "Middle",
-        bottom: "Bottom",
-        larger: "Larger"
+        loneSide: "Бік окремого годинника",
+        lonePosition: "Положення окремого годинника",
+        left: "Ліворуч",
+        right: "Праворуч",
+        top: "Угорі",
+        middle: "По центру",
+        bottom: "Унизу",
+        larger: "Більший"
     )
 
     static let zhHans = WorldClockFeatureStrings(
@@ -468,7 +468,7 @@ private extension WorldClockFeatureStrings {
         yesterday: "昨天",
         showInMenuBar: "在菜单栏中显示",
         hideFromMenuBar: "从菜单栏中移除",
-        menuBarLimit: "Up to four time zones",
+        menuBarLimit: "最多四个时区",
         remove: "移除",
         showLabels: "显示城市名称",
         timelineHelp: "拖动时间轴即可查看每个城市的其他时间",
@@ -478,14 +478,14 @@ private extension WorldClockFeatureStrings {
         workingHoursTo: "至",
         dayBarsHeading: "一天进度条",
         menuBarHeading: "菜单栏",
-        loneSide: "Lone clock side",
-        lonePosition: "Lone clock position",
-        left: "Left",
-        right: "Right",
-        top: "Top",
-        middle: "Middle",
-        bottom: "Bottom",
-        larger: "Larger"
+        loneSide: "单独时钟所在侧",
+        lonePosition: "单独时钟的位置",
+        left: "左",
+        right: "右",
+        top: "顶部",
+        middle: "居中",
+        bottom: "底部",
+        larger: "放大"
     )
 
     static let zhHK = WorldClockFeatureStrings(
@@ -501,7 +501,7 @@ private extension WorldClockFeatureStrings {
         yesterday: "昨日",
         showInMenuBar: "在選單列顯示",
         hideFromMenuBar: "從選單列移除",
-        menuBarLimit: "Up to four time zones",
+        menuBarLimit: "最多四個時區",
         remove: "移除",
         showLabels: "顯示城市名稱",
         timelineHelp: "拖移時間軸即可查看每個城市的其他時間",
@@ -511,14 +511,14 @@ private extension WorldClockFeatureStrings {
         workingHoursTo: "至",
         dayBarsHeading: "一天進度條",
         menuBarHeading: "選單列",
-        loneSide: "Lone clock side",
-        lonePosition: "Lone clock position",
-        left: "Left",
-        right: "Right",
-        top: "Top",
-        middle: "Middle",
-        bottom: "Bottom",
-        larger: "Larger"
+        loneSide: "單獨時鐘所在側",
+        lonePosition: "單獨時鐘的位置",
+        left: "左",
+        right: "右",
+        top: "頂部",
+        middle: "置中",
+        bottom: "底部",
+        larger: "放大"
     )
 
     static let zhTW = WorldClockFeatureStrings(
@@ -534,7 +534,7 @@ private extension WorldClockFeatureStrings {
         yesterday: "昨天",
         showInMenuBar: "在選單列中顯示",
         hideFromMenuBar: "從選單列中移除",
-        menuBarLimit: "Up to four time zones",
+        menuBarLimit: "最多四個時區",
         remove: "移除",
         showLabels: "顯示城市名稱",
         timelineHelp: "拖移時間軸即可查看每個城市的其他時間",
@@ -544,13 +544,13 @@ private extension WorldClockFeatureStrings {
         workingHoursTo: "至",
         dayBarsHeading: "一天進度條",
         menuBarHeading: "選單列",
-        loneSide: "Lone clock side",
-        lonePosition: "Lone clock position",
-        left: "Left",
-        right: "Right",
-        top: "Top",
-        middle: "Middle",
-        bottom: "Bottom",
-        larger: "Larger"
+        loneSide: "單獨時鐘所在側",
+        lonePosition: "單獨時鐘的位置",
+        left: "左",
+        right: "右",
+        top: "頂部",
+        middle: "置中",
+        bottom: "底部",
+        larger: "放大"
     )
 }
