@@ -197,6 +197,12 @@ enum WorldClockContract {
                      "search ignores accents")
         suite.expect(WorldClockSupport.search("san francisco", identifiers: known) == ["America/Los_Angeles"],
                      "common cities without their own zone find it through an alias")
+        suite.expect(WorldClockSupport.search("quito").first == "America/Guayaquil"
+                        && WorldClockSupport.search("Ecuador").contains("America/Guayaquil")
+                        && WorldClockSupport.search("colombia").contains("America/Bogota"),
+                     "a capital named after another city, or a country, finds its zone")
+        suite.expect(WorldClockSupport.aliases.values.allSatisfy { TimeZone(identifier: $0) != nil },
+                     "every alias points at a zone this Mac knows")
         suite.expect(WorldClockSupport.search("lis", excluding: ["Europe/Lisbon"], identifiers: known).isEmpty,
                      "zones already listed are not offered again")
         suite.expect(WorldClockSupport.search("  ", identifiers: known).isEmpty, "a blank query finds nothing")

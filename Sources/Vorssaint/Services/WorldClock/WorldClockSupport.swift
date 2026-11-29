@@ -363,8 +363,28 @@ enum WorldClockSupport {
         "kyoto": "Asia/Tokyo", "abu dhabi": "Asia/Dubai", "tel aviv": "Asia/Jerusalem",
         "saint petersburg": "Europe/Moscow", "st petersburg": "Europe/Moscow",
         "melbourne": "Australia/Melbourne", "canberra": "Australia/Sydney",
+        // Capitals the time zone list names after another city.
+        "quito": "America/Guayaquil", "ottawa": "America/Toronto", "montreal": "America/Toronto",
+        "bern": "Europe/Zurich", "wellington": "Pacific/Auckland", "islamabad": "Asia/Karachi",
+        "hanoi": "Asia/Ho_Chi_Minh", "ankara": "Europe/Istanbul", "rabat": "Africa/Casablanca",
+        "abuja": "Africa/Lagos", "pretoria": "Africa/Johannesburg", "cape town": "Africa/Johannesburg",
+        "astana": "Asia/Almaty", "philadelphia": "America/New_York", "las vegas": "America/Los_Angeles",
+        "san diego": "America/Los_Angeles", "san jose": "America/Los_Angeles",
         "utc": "UTC", "gmt": "GMT",
     ]
+
+    /// Each zone's own name, as "Ecuador Time" or "India Standard Time", in
+    /// English and in the Mac's language, so a country finds its zone.
+    static let zoneNames: [String: [String]] = {
+        let locales = [Locale(identifier: "en_US"), Locale.current]
+        var names: [String: [String]] = [:]
+        for id in TimeZone.knownTimeZoneIdentifiers {
+            guard let zone = TimeZone(identifier: id) else { continue }
+            names[id] = Array(Set(locales.compactMap { zone.localizedName(for: .generic, locale: $0) }
+                .map(normalized)))
+        }
+        return names
+    }()
 
     static func normalized(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
@@ -399,6 +419,8 @@ enum WorldClockSupport {
             } else if needle.count >= 3,
                       let abbreviation = TimeZone(identifier: id)?.abbreviation(),
                       normalized(abbreviation) == needle {
+                add(id, toPrefix: false)
+            } else if needle.count >= 3, zoneNames[id]?.contains(where: { $0.contains(needle) }) == true {
                 add(id, toPrefix: false)
             }
         }
