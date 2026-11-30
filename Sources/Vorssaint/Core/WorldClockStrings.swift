@@ -102,7 +102,7 @@ private extension WorldClockFeatureStrings {
         panelDescription: "Seus fusos horários e uma linha do tempo para ver adiante",
         local: "Local",
         now: "Agora",
-        addPlaceholder: "Adicionar cidade…",
+        addPlaceholder: "Adicionar cidade ou fuso UTC…",
         noMatches: "Nenhum fuso horário encontrado",
         today: "Hoje",
         tomorrow: "Amanhã",
@@ -127,8 +127,8 @@ private extension WorldClockFeatureStrings {
         middle: "Meio",
         bottom: "Base",
         larger: "Maior",
-        fixedOffset: "Fixed offset",
-        noDaylightSaving: "no daylight saving"
+        fixedOffset: "Fuso fixo",
+        noDaylightSaving: "sem horário de verão"
     )
 
     static let tr = WorldClockFeatureStrings(
@@ -137,7 +137,7 @@ private extension WorldClockFeatureStrings {
         panelDescription: "Saat dilimlerin ve ileriye bakmak için bir zaman çizelgesi",
         local: "Yerel",
         now: "Şimdi",
-        addPlaceholder: "Şehir ekle…",
+        addPlaceholder: "Şehir veya UTC farkı ekle…",
         noMatches: "Eşleşen saat dilimi yok",
         today: "Bugün",
         tomorrow: "Yarın",
@@ -162,8 +162,8 @@ private extension WorldClockFeatureStrings {
         middle: "Orta",
         bottom: "Alt",
         larger: "Büyük",
-        fixedOffset: "Fixed offset",
-        noDaylightSaving: "no daylight saving"
+        fixedOffset: "Sabit fark",
+        noDaylightSaving: "yaz saati yok"
     )
 
     static let ru = WorldClockFeatureStrings(
@@ -172,7 +172,7 @@ private extension WorldClockFeatureStrings {
         panelDescription: "Ваши часовые пояса и шкала времени, чтобы заглянуть вперёд",
         local: "Местное",
         now: "Сейчас",
-        addPlaceholder: "Добавить город…",
+        addPlaceholder: "Добавить город или смещение UTC…",
         noMatches: "Часовой пояс не найден",
         today: "Сегодня",
         tomorrow: "Завтра",
@@ -197,8 +197,8 @@ private extension WorldClockFeatureStrings {
         middle: "По центру",
         bottom: "Снизу",
         larger: "Крупнее",
-        fixedOffset: "Fixed offset",
-        noDaylightSaving: "no daylight saving"
+        fixedOffset: "Фиксированное смещение",
+        noDaylightSaving: "без перехода на летнее время"
     )
 
     static let es = WorldClockFeatureStrings(
@@ -207,7 +207,7 @@ private extension WorldClockFeatureStrings {
         panelDescription: "Tus zonas horarias y una línea de tiempo para mirar adelante",
         local: "Local",
         now: "Ahora",
-        addPlaceholder: "Añadir ciudad…",
+        addPlaceholder: "Añadir ciudad o desfase UTC…",
         noMatches: "Ninguna zona horaria coincide",
         today: "Hoy",
         tomorrow: "Mañana",
@@ -232,8 +232,8 @@ private extension WorldClockFeatureStrings {
         middle: "Centro",
         bottom: "Abajo",
         larger: "Más grande",
-        fixedOffset: "Fixed offset",
-        noDaylightSaving: "no daylight saving"
+        fixedOffset: "Desfase fijo",
+        noDaylightSaving: "sin horario de verano"
     )
 
     static let sk = WorldClockFeatureStrings(
@@ -242,7 +242,7 @@ private extension WorldClockFeatureStrings {
         panelDescription: "Vaše časové pásma a časová os na pohľad dopredu",
         local: "Miestny",
         now: "Teraz",
-        addPlaceholder: "Pridať mesto…",
+        addPlaceholder: "Pridať mesto alebo posun UTC…",
         noMatches: "Žiadne zodpovedajúce časové pásmo",
         today: "Dnes",
         tomorrow: "Zajtra",
@@ -267,8 +267,8 @@ private extension WorldClockFeatureStrings {
         middle: "Stred",
         bottom: "Dole",
         larger: "Väčšie",
-        fixedOffset: "Fixed offset",
-        noDaylightSaving: "no daylight saving"
+        fixedOffset: "Pevný posun",
+        noDaylightSaving: "bez letného času"
     )
 
     static let de = WorldClockFeatureStrings(
@@ -277,7 +277,7 @@ private extension WorldClockFeatureStrings {
         panelDescription: "Deine Zeitzonen und eine Zeitleiste zum Vorausschauen",
         local: "Lokal",
         now: "Jetzt",
-        addPlaceholder: "Stadt hinzufügen …",
+        addPlaceholder: "Stadt oder UTC-Versatz hinzufügen …",
         noMatches: "Keine passende Zeitzone",
         today: "Heute",
         tomorrow: "Morgen",
@@ -302,8 +302,8 @@ private extension WorldClockFeatureStrings {
         middle: "Mitte",
         bottom: "Unten",
         larger: "Größer",
-        fixedOffset: "Fixed offset",
-        noDaylightSaving: "no daylight saving"
+        fixedOffset: "Fester Versatz",
+        noDaylightSaving: "ohne Sommerzeit"
     )
 
     static let fr = WorldClockFeatureStrings(
@@ -312,7 +312,7 @@ private extension WorldClockFeatureStrings {
         panelDescription: "Vos fuseaux horaires et une frise pour voir plus loin",
         local: "Local",
         now: "Maintenant",
-        addPlaceholder: "Ajouter une ville…",
+        addPlaceholder: "Ajouter une ville ou un décalage UTC…",
         noMatches: "Aucun fuseau horaire correspondant",
         today: "Aujourd’hui",
         tomorrow: "Demain",
@@ -337,8 +337,8 @@ private extension WorldClockFeatureStrings {
         middle: "Milieu",
         bottom: "Bas",
         larger: "Plus grande",
-        fixedOffset: "Fixed offset",
-        noDaylightSaving: "no daylight saving"
+        fixedOffset: "Décalage fixe",
+        noDaylightSaving: "sans heure d’été"
     )
 
     static let it = WorldClockFeatureStrings(
@@ -347,7 +347,7 @@ private extension WorldClockFeatureStrings {
         panelDescription: "I tuoi fusi orari e una linea del tempo per guardare avanti",
         local: "Locale",
         now: "Adesso",
-        addPlaceholder: "Aggiungi città…",
+        addPlaceholder: "Aggiungi città o scarto UTC…",
         noMatches: "Nessun fuso orario corrispondente",
         today: "Oggi",
         tomorrow: "Domani",
@@ -372,8 +372,8 @@ private extension WorldClockFeatureStrings {
         middle: "Al centro",
         bottom: "In basso",
         larger: "Più grande",
-        fixedOffset: "Fixed offset",
-        noDaylightSaving: "no daylight saving"
+        fixedOffset: "Scarto fisso",
+        noDaylightSaving: "senza ora legale"
     )
 
     static let ja = WorldClockFeatureStrings(
@@ -382,7 +382,7 @@ private extension WorldClockFeatureStrings {
         panelDescription: "タイムゾーンの一覧と先の時刻を見るタイムライン",
         local: "ローカル",
         now: "現在",
-        addPlaceholder: "都市を追加…",
+        addPlaceholder: "都市またはUTCオフセットを追加…",
         noMatches: "一致するタイムゾーンがありません",
         today: "今日",
         tomorrow: "明日",
@@ -407,8 +407,8 @@ private extension WorldClockFeatureStrings {
         middle: "中央",
         bottom: "下",
         larger: "大きく",
-        fixedOffset: "Fixed offset",
-        noDaylightSaving: "no daylight saving"
+        fixedOffset: "固定オフセット",
+        noDaylightSaving: "夏時間なし"
     )
 
     static let ko = WorldClockFeatureStrings(
@@ -417,7 +417,7 @@ private extension WorldClockFeatureStrings {
         panelDescription: "내 시간대 목록과 앞을 내다보는 타임라인",
         local: "현지",
         now: "지금",
-        addPlaceholder: "도시 추가…",
+        addPlaceholder: "도시 또는 UTC 오프셋 추가…",
         noMatches: "일치하는 시간대가 없음",
         today: "오늘",
         tomorrow: "내일",
@@ -442,8 +442,8 @@ private extension WorldClockFeatureStrings {
         middle: "가운데",
         bottom: "아래",
         larger: "크게",
-        fixedOffset: "Fixed offset",
-        noDaylightSaving: "no daylight saving"
+        fixedOffset: "고정 오프셋",
+        noDaylightSaving: "서머타임 없음"
     )
 
     static let uk = WorldClockFeatureStrings(
@@ -452,7 +452,7 @@ private extension WorldClockFeatureStrings {
         panelDescription: "Ваші часові пояси та шкала часу, щоб зазирнути наперед",
         local: "Місцевий",
         now: "Зараз",
-        addPlaceholder: "Додати місто…",
+        addPlaceholder: "Додати місто або зсув UTC…",
         noMatches: "Часовий пояс не знайдено",
         today: "Сьогодні",
         tomorrow: "Завтра",
@@ -477,8 +477,8 @@ private extension WorldClockFeatureStrings {
         middle: "По центру",
         bottom: "Унизу",
         larger: "Більший",
-        fixedOffset: "Fixed offset",
-        noDaylightSaving: "no daylight saving"
+        fixedOffset: "Фіксований зсув",
+        noDaylightSaving: "без переходу на літній час"
     )
 
     static let zhHans = WorldClockFeatureStrings(
@@ -487,7 +487,7 @@ private extension WorldClockFeatureStrings {
         panelDescription: "你的时区列表和用于查看未来时间的时间轴",
         local: "本地",
         now: "现在",
-        addPlaceholder: "添加城市…",
+        addPlaceholder: "添加城市或 UTC 偏移…",
         noMatches: "没有匹配的时区",
         today: "今天",
         tomorrow: "明天",
@@ -512,8 +512,8 @@ private extension WorldClockFeatureStrings {
         middle: "居中",
         bottom: "底部",
         larger: "放大",
-        fixedOffset: "Fixed offset",
-        noDaylightSaving: "no daylight saving"
+        fixedOffset: "固定偏移",
+        noDaylightSaving: "无夏令时"
     )
 
     static let zhHK = WorldClockFeatureStrings(
@@ -522,7 +522,7 @@ private extension WorldClockFeatureStrings {
         panelDescription: "你的時區列表及用於查看未來時間的時間軸",
         local: "本地",
         now: "現在",
-        addPlaceholder: "加入城市…",
+        addPlaceholder: "加入城市或 UTC 時差…",
         noMatches: "沒有相符的時區",
         today: "今日",
         tomorrow: "明日",
@@ -547,8 +547,8 @@ private extension WorldClockFeatureStrings {
         middle: "置中",
         bottom: "底部",
         larger: "放大",
-        fixedOffset: "Fixed offset",
-        noDaylightSaving: "no daylight saving"
+        fixedOffset: "固定時差",
+        noDaylightSaving: "不設夏令時間"
     )
 
     static let zhTW = WorldClockFeatureStrings(
@@ -557,7 +557,7 @@ private extension WorldClockFeatureStrings {
         panelDescription: "你的時區列表與用來查看未來時間的時間軸",
         local: "本地",
         now: "現在",
-        addPlaceholder: "加入城市…",
+        addPlaceholder: "加入城市或 UTC 時差…",
         noMatches: "沒有符合的時區",
         today: "今天",
         tomorrow: "明天",
@@ -582,7 +582,7 @@ private extension WorldClockFeatureStrings {
         middle: "置中",
         bottom: "底部",
         larger: "放大",
-        fixedOffset: "Fixed offset",
-        noDaylightSaving: "no daylight saving"
+        fixedOffset: "固定時差",
+        noDaylightSaving: "無日光節約時間"
     )
 }
