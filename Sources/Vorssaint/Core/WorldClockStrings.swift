@@ -67,7 +67,7 @@ private extension WorldClockFeatureStrings {
         panelDescription: "Your time zones and a timeline to look ahead",
         local: "Local",
         now: "Now",
-        addPlaceholder: "Add a city…",
+        addPlaceholder: "Add a city or UTC offset…",
         noMatches: "No matching time zone",
         today: "Today",
         tomorrow: "Tomorrow",
