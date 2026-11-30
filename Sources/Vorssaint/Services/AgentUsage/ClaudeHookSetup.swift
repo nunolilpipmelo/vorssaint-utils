@@ -220,55 +220,56 @@ enum ClaudeHookSetup {
     }
 
     /// The script Claude Code runs. It reads the event from its input,
-    /// writes or removes one file named after the session, and always exits
-    /// 0 so it can never hold Claude Code up. It never stores a prompt.
+    /// writes or removes one small file per waiting call, named after the
+    /// session and the call, and always exits 0 so it can never hold Claude
+    /// Code up. It never stores a prompt.
     static let scriptSource = #"""
     #!/bin/bash
     # Written by Vorssaint: tells it when Claude Code waits for an answer or a
     # permission. Remove it from Vorssaint's AI settings (Remove), not by hand.
-    # Stores only the session id, reason, tool name, the tool call's id or a
-    # fingerprint of it, folder, app id and time.
-    # The waits sit beside this script, in the Claude profile it was set up in.
+    # Stores only the session id, reason, tool name, folder, app id and time.
+    # The waits sit beside this script, in the Claude profile it was set up in,
+    # one file per waiting call: <session>.<call>.json.
     DIR="$(cd "$(dirname "$0")" && pwd)/needs-input"
     INPUT=$(cat)
     field() { printf '%s' "$INPUT" | /usr/bin/plutil -extract "$1" raw -o - - 2>/dev/null; }
-    stored() { /usr/bin/plutil -extract "$1" raw -o - "$FILE" 2>/dev/null; }
-    # A permission prompt carries no tool call id: its tool and arguments,
-    # hashed, name the call instead.
-    fingerprint() {
+    # A call is named by a hash of its tool call id, or, for a permission
+    # prompt, which carries no id, of its tool and arguments.
+    by_id() { printf '%s' "$1" | /sbin/md5 -q; }
+    by_input() {
       { field tool_name; printf '\n'
         printf '%s' "$INPUT" | /usr/bin/plutil -extract tool_input json -o - - 2>/dev/null
       } | /sbin/md5 -q
     }
     SESSION=$(field session_id)
     [[ "$SESSION" =~ ^[0-9a-fA-F-]{36}$ ]] || exit 0
-    FILE="$DIR/$SESSION.json"
+    # A permission notification names no call: it waits until the prompt or
+    # the turn ends, never until some tool finishes.
+    NOTICE="$DIR/$SESSION.notice.json"
     # A next-step question shown this turn, waiting for the turn to end.
     PENDING="$DIR/.$SESSION.choice"
-    write() {  # write <reason> <tool> <tool call id> <call fingerprint>
+    write() {  # write <file> <reason> <tool>
         mkdir -p "$DIR"
-        TMP="$DIR/.$SESSION.tmp"
+        TMP="$DIR/.$(basename "$1" .json).tmp"
         rm -f "$TMP"
         # plutil ships with every Mac; it builds a plist, then writes it as JSON.
         /usr/bin/plutil -create xml1 "$TMP" 2>/dev/null \
           && /usr/bin/plutil -insert session_id -string "$SESSION" "$TMP" \
-          && /usr/bin/plutil -insert reason -string "$1" "$TMP" \
-          && /usr/bin/plutil -insert tool -string "$2" "$TMP" \
-          && /usr/bin/plutil -insert tool_use_id -string "$3" "$TMP" \
-          && /usr/bin/plutil -insert call -string "$4" "$TMP" \
+          && /usr/bin/plutil -insert reason -string "$2" "$TMP" \
+          && /usr/bin/plutil -insert tool -string "$3" "$TMP" \
           && /usr/bin/plutil -insert cwd -string "$(field cwd)" "$TMP" \
           && /usr/bin/plutil -insert app -string "${__CFBundleIdentifier:-}" "$TMP" \
           && /usr/bin/plutil -insert since -float "$(date +%s)" "$TMP" \
           && /usr/bin/plutil -convert json "$TMP" \
-          && mv -f "$TMP" "$FILE"
+          && mv -f "$TMP" "$1"
         rm -f "$TMP"
     }
     case "${1:-}" in
       clear)
-        [ -e "$FILE" ] && rm -f "$FILE"
+        rm -f "$DIR/$SESSION".*.json
         ;;
       reset)
-        rm -f "$FILE" "$PENDING"
+        rm -f "$DIR/$SESSION".*.json "$PENDING"
         ;;
       choice)
         # Only a box that asks something; a plain summary is not a wait.
@@ -276,45 +277,44 @@ enum ClaudeHookSetup {
         mkdir -p "$DIR" && : > "$PENDING"
         ;;
       stop)
+        rm -f "$DIR/$SESSION".*.json
         if [ -e "$PENDING" ]; then
           rm -f "$PENDING"
-          write choice next-step "" ""
-        else
-          [ -e "$FILE" ] && rm -f "$FILE"
+          write "$DIR/$SESSION.choice.json" choice next-step
         fi
         ;;
       done)
         # A tool finishing ends only its own wait: others may run alongside.
-        [ -e "$FILE" ] || exit 0
-        ID=$(stored tool_use_id)
-        CALL=$(stored call)
-        if [ -n "$ID" ]; then
-          [ "$(field tool_use_id)" = "$ID" ] || exit 0
-        elif [ -n "$CALL" ]; then
-          [ "$(fingerprint)" = "$CALL" ] || exit 0
-        fi
-        rm -f "$FILE"
+        ID=$(field tool_use_id)
+        [ -n "$ID" ] && rm -f "$DIR/$SESSION.$(by_id "$ID").json"
+        rm -f "$DIR/$SESSION.$(by_input).json"
         ;;
       set)
         EVENT=$(field hook_event_name)
         TOOL=$(field tool_name)
-        ID=""
-        CALL=""
         if [ "$EVENT" = "Notification" ]; then
           MESSAGE=$(field message)
           if [ "$(field notification_type)" != "permission_prompt" ]; then
             case "$MESSAGE" in *permission*) ;; *) exit 0 ;; esac
           fi
           case "$MESSAGE" in *AskUserQuestion*) TOOL="AskUserQuestion" ;; esac
-          [ -e "$FILE" ] && exit 0
-        elif [ "$EVENT" = "PreToolUse" ]; then
-          ID=$(field tool_use_id)
+          # A call already waiting is the one this notice is about.
+          for waiting in "$DIR/$SESSION".*.json; do [ -e "$waiting" ] && exit 0; done
+          FILE="$NOTICE"
         else
-          CALL=$(fingerprint)
+          ID=$(field tool_use_id)
+          if [ "$EVENT" = "PreToolUse" ] && [ -n "$ID" ]; then
+            KEY=$(by_id "$ID")
+          else
+            KEY=$(by_input)
+          fi
+          FILE="$DIR/$SESSION.$KEY.json"
         fi
         REASON=permission
         [ "$TOOL" = "AskUserQuestion" ] && REASON=question
-        write "$REASON" "$TOOL" "$ID" "$CALL"
+        write "$FILE" "$REASON" "$TOOL"
+        # The call the notice stood for now has its own wait.
+        [ "$FILE" != "$NOTICE" ] && [ -e "$FILE" ] && rm -f "$NOTICE"
         ;;
     esac
     exit 0
