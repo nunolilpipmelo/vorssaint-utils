@@ -207,6 +207,31 @@ enum WorldClockContract {
                      "zones already listed are not offered again")
         suite.expect(WorldClockSupport.search("  ", identifiers: known).isEmpty, "a blank query finds nothing")
 
+        // Fixed offsets
+        let offsets: [(String, String?)] = [
+            ("utc+3", "GMT+0300"), ("GMT-5", "GMT-0500"), ("+5:30", "GMT+0530"), ("utc +0545", "GMT+0545"),
+            ("UTC\u{2212}3", "GMT-0300"), ("utc", "GMT"), ("gmt+0", "GMT"), ("+14", "GMT+1400"), ("-12", "GMT-1200"),
+            ("+15", nil), ("-13", nil), ("+5:20", nil), ("+3:", nil), ("3", nil), ("lisbon", nil), ("utc+3x", nil),
+        ]
+        suite.expect(offsets.allSatisfy { WorldClockSupport.offsetZoneID(matching: $0.0) == $0.1 },
+                     "a search names a fixed offset from -12 to +14 in quarter hours, in UTC or GMT, with or without them")
+        suite.expect(TimeZone(identifier: WorldClockSupport.offsetZoneID(matching: "+5:45") ?? "")?.secondsFromGMT() == 20700
+                        && WorldClockSupport.parse("GMT+0300,Europe/Lisbon,GMT") == ["GMT+0300", "Europe/Lisbon", "GMT"],
+                     "an offset is a zone macOS knows, and it is saved like any other")
+        suite.expect(WorldClockSupport.offsetName(forIdentifier: "GMT") == "UTC"
+                        && WorldClockSupport.offsetName(forIdentifier: "GMT+0300") == "UTC+3"
+                        && WorldClockSupport.offsetName(forIdentifier: "GMT-0530") == "UTC\u{2212}5:30"
+                        && WorldClockSupport.offsetName(forIdentifier: "Europe/Lisbon") == nil
+                        && WorldClockSupport.cityName(for: "GMT+0545") == "UTC+5:45"
+                        && WorldClockSupport.shortLabel(for: "GMT-0300") == "UTC\u{2212}3"
+                        && WorldClockSupport.isFixedOffset("GMT+1400") && !WorldClockSupport.isFixedOffset("Asia/Tokyo"),
+                     "an offset reads as UTC+3 in the panel and the menu bar")
+        suite.expect(WorldClockSupport.search("utc+3").first == "GMT+0300"
+                        && WorldClockSupport.search("utc").first == "GMT"
+                        && !WorldClockSupport.search("utc+3", excluding: ["GMT+0300"]).contains("GMT+0300")
+                        && WorldClockSupport.search("lis", identifiers: known) == ["Europe/Lisbon"],
+                     "a typed offset is the first result, unless it is already listed")
+
         // Every language has every string filled in.
         for language in AppLanguage.allCases {
             let s = FeatureStrings.worldClock(language)

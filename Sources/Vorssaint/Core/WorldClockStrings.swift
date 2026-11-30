@@ -34,6 +34,8 @@ struct WorldClockFeatureStrings {
     let middle: String
     let bottom: String
     let larger: String
+    let fixedOffset: String
+    let noDaylightSaving: String
 }
 
 extension FeatureStrings {
@@ -89,7 +91,9 @@ private extension WorldClockFeatureStrings {
         top: "Top",
         middle: "Middle",
         bottom: "Bottom",
-        larger: "Larger"
+        larger: "Larger",
+        fixedOffset: "Fixed offset",
+        noDaylightSaving: "no daylight saving"
     )
 
     static let ptBR = WorldClockFeatureStrings(
@@ -122,7 +126,9 @@ private extension WorldClockFeatureStrings {
         top: "Topo",
         middle: "Meio",
         bottom: "Base",
-        larger: "Maior"
+        larger: "Maior",
+        fixedOffset: "Fixed offset",
+        noDaylightSaving: "no daylight saving"
     )
 
     static let tr = WorldClockFeatureStrings(
@@ -155,7 +161,9 @@ private extension WorldClockFeatureStrings {
         top: "Üst",
         middle: "Orta",
         bottom: "Alt",
-        larger: "Büyük"
+        larger: "Büyük",
+        fixedOffset: "Fixed offset",
+        noDaylightSaving: "no daylight saving"
     )
 
     static let ru = WorldClockFeatureStrings(
@@ -188,7 +196,9 @@ private extension WorldClockFeatureStrings {
         top: "Сверху",
         middle: "По центру",
         bottom: "Снизу",
-        larger: "Крупнее"
+        larger: "Крупнее",
+        fixedOffset: "Fixed offset",
+        noDaylightSaving: "no daylight saving"
     )
 
     static let es = WorldClockFeatureStrings(
@@ -221,7 +231,9 @@ private extension WorldClockFeatureStrings {
         top: "Arriba",
         middle: "Centro",
         bottom: "Abajo",
-        larger: "Más grande"
+        larger: "Más grande",
+        fixedOffset: "Fixed offset",
+        noDaylightSaving: "no daylight saving"
     )
 
     static let sk = WorldClockFeatureStrings(
@@ -254,7 +266,9 @@ private extension WorldClockFeatureStrings {
         top: "Hore",
         middle: "Stred",
         bottom: "Dole",
-        larger: "Väčšie"
+        larger: "Väčšie",
+        fixedOffset: "Fixed offset",
+        noDaylightSaving: "no daylight saving"
     )
 
     static let de = WorldClockFeatureStrings(
@@ -287,7 +301,9 @@ private extension WorldClockFeatureStrings {
         top: "Oben",
         middle: "Mitte",
         bottom: "Unten",
-        larger: "Größer"
+        larger: "Größer",
+        fixedOffset: "Fixed offset",
+        noDaylightSaving: "no daylight saving"
     )
 
     static let fr = WorldClockFeatureStrings(
@@ -320,7 +336,9 @@ private extension WorldClockFeatureStrings {
         top: "Haut",
         middle: "Milieu",
         bottom: "Bas",
-        larger: "Plus grande"
+        larger: "Plus grande",
+        fixedOffset: "Fixed offset",
+        noDaylightSaving: "no daylight saving"
     )
 
     static let it = WorldClockFeatureStrings(
@@ -353,7 +371,9 @@ private extension WorldClockFeatureStrings {
         top: "In alto",
         middle: "Al centro",
         bottom: "In basso",
-        larger: "Più grande"
+        larger: "Più grande",
+        fixedOffset: "Fixed offset",
+        noDaylightSaving: "no daylight saving"
     )
 
     static let ja = WorldClockFeatureStrings(
@@ -386,7 +406,9 @@ private extension WorldClockFeatureStrings {
         top: "上",
         middle: "中央",
         bottom: "下",
-        larger: "大きく"
+        larger: "大きく",
+        fixedOffset: "Fixed offset",
+        noDaylightSaving: "no daylight saving"
     )
 
     static let ko = WorldClockFeatureStrings(
@@ -419,7 +441,9 @@ private extension WorldClockFeatureStrings {
         top: "위",
         middle: "가운데",
         bottom: "아래",
-        larger: "크게"
+        larger: "크게",
+        fixedOffset: "Fixed offset",
+        noDaylightSaving: "no daylight saving"
     )
 
     static let uk = WorldClockFeatureStrings(
@@ -452,7 +476,9 @@ private extension WorldClockFeatureStrings {
         top: "Угорі",
         middle: "По центру",
         bottom: "Унизу",
-        larger: "Більший"
+        larger: "Більший",
+        fixedOffset: "Fixed offset",
+        noDaylightSaving: "no daylight saving"
     )
 
     static let zhHans = WorldClockFeatureStrings(
@@ -485,7 +511,9 @@ private extension WorldClockFeatureStrings {
         top: "顶部",
         middle: "居中",
         bottom: "底部",
-        larger: "放大"
+        larger: "放大",
+        fixedOffset: "Fixed offset",
+        noDaylightSaving: "no daylight saving"
     )
 
     static let zhHK = WorldClockFeatureStrings(
@@ -518,7 +546,9 @@ private extension WorldClockFeatureStrings {
         top: "頂部",
         middle: "置中",
         bottom: "底部",
-        larger: "放大"
+        larger: "放大",
+        fixedOffset: "Fixed offset",
+        noDaylightSaving: "no daylight saving"
     )
 
     static let zhTW = WorldClockFeatureStrings(
@@ -551,6 +581,8 @@ private extension WorldClockFeatureStrings {
         top: "頂部",
         middle: "置中",
         bottom: "底部",
-        larger: "放大"
+        larger: "放大",
+        fixedOffset: "Fixed offset",
+        noDaylightSaving: "no daylight saving"
     )
 }

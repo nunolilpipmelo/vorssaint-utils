@@ -122,7 +122,8 @@ struct WorldClockSection: View {
             HStack(spacing: 6) {
                 Text(WorldClockSupport.cityName(forIdentifier: id))
                     .font(.system(size: 11.5, weight: .medium))
-                Text(id.split(separator: "/").dropLast().joined(separator: " / ").replacingOccurrences(of: "_", with: " "))
+                Text(WorldClockSupport.isFixedOffset(id) ? strings.fixedOffset
+                     : id.split(separator: "/").dropLast().joined(separator: " / ").replacingOccurrences(of: "_", with: " "))
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -273,7 +274,8 @@ private struct WorldClockRow: View {
                                 WorldClockLabelTag(text: label)
                             }
                         }
-                        Text(caption(day: day, offset: offset, isLocal: isLocal))
+                        Text(caption(day: day, offset: offset, isLocal: isLocal,
+                                     isFixed: WorldClockSupport.isFixedOffset(id)))
                             .font(.system(size: 9.5))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -333,10 +335,12 @@ private struct WorldClockRow: View {
         }
     }
 
-    private func caption(day: Int, offset: String, isLocal: Bool) -> String {
+    private func caption(day: Int, offset: String, isLocal: Bool, isFixed: Bool) -> String {
         let dayText = WorldClockSupport.dayText(shift: day, strings: strings)
         if isLocal { return "\(strings.local) · \(dayText)" }
-        return offset.isEmpty ? dayText : "\(dayText) · \(offset)"
+        let base = offset.isEmpty ? dayText : "\(dayText) · \(offset)"
+        // Says why this clock won't move with the cities around it.
+        return isFixed ? "\(base) · \(strings.noDaylightSaving)" : base
     }
 
     /// The row's own label: text, an emoji or both, capped as it is typed.

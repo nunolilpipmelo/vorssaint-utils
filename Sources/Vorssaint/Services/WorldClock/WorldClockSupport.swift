@@ -69,6 +69,7 @@ enum WorldClockSupport {
     /// The city part of an identifier: "America/Sao_Paulo" reads "Sao Paulo",
     /// "America/Argentina/Buenos_Aires" reads "Buenos Aires".
     static func cityName(forIdentifier identifier: String) -> String {
+        if let name = offsetName(forIdentifier: identifier) { return name }
         let city = identifier.split(separator: "/").last.map(String.init) ?? identifier
         return city.replacingOccurrences(of: "_", with: " ")
     }
@@ -80,6 +81,8 @@ enum WorldClockSupport {
     /// A short menu bar label: the first three letters ("LIS"), or the
     /// initials of a multi-word city ("NY" for New York).
     static func shortLabel(for id: String, local: TimeZone = .current) -> String {
+        // "UTC+3" is already short, and cut to three letters it would be wrong.
+        if let name = offsetName(forIdentifier: id) { return name }
         let city = cityName(for: id, local: local)
         let words = city.split(separator: " ").filter { !$0.isEmpty }
         let label: String
@@ -89,6 +92,65 @@ enum WorldClockSupport {
             label = String(city.prefix(3))
         }
         return label.uppercased()
+    }
+
+    // MARK: - Fixed offsets
+
+    /// A zone that is a fixed distance from UTC, for servers, logs or a team
+    /// that works in UTC. Saved as macOS names it ("GMT+0300", "GMT" for UTC
+    /// itself), and it never moves for daylight saving.
+    static func isFixedOffset(_ id: String) -> Bool {
+        offsetName(forIdentifier: id) != nil
+    }
+
+    /// "UTC", "UTC+3", "UTC\u{2212}5", "UTC+5:30"; nil for any other zone.
+    static func offsetName(forIdentifier id: String) -> String? {
+        if id == "GMT" { return "UTC" }
+        let digits = id.dropFirst(4)
+        guard id.hasPrefix("GMT+") || id.hasPrefix("GMT-"), digits.count == 4,
+              digits.allSatisfy(isDigit),
+              let hours = Int(digits.prefix(2)), let minutes = Int(digits.suffix(2)) else { return nil }
+        if hours == 0 && minutes == 0 { return "UTC" }
+        let sign = id.hasPrefix("GMT+") ? "+" : "\u{2212}"
+        return minutes == 0 ? "UTC\(sign)\(hours)" : "UTC\(sign)\(hours):\(String(format: "%02d", minutes))"
+    }
+
+    private static func isDigit(_ character: Character) -> Bool {
+        character.isASCII && character.isNumber
+    }
+
+    /// The fixed-offset zone a search names: "utc", "gmt", "utc+3",
+    /// "gmt-0530", "UTC+5:45" or just "+3". From −12:00 to +14:00, in
+    /// quarter hours, as the world's offsets are.
+    static func offsetZoneID(matching query: String) -> String? {
+        var text = normalized(query).replacingOccurrences(of: " ", with: "")
+            .replacingOccurrences(of: "\u{2212}", with: "-")
+        for prefix in ["utc", "gmt"] where text.hasPrefix(prefix) { text.removeFirst(prefix.count) }
+        if text.isEmpty { return "GMT" }
+        guard let signCharacter = text.first, signCharacter == "+" || signCharacter == "-" else { return nil }
+        text.removeFirst()
+        let hoursText: Substring
+        let minutesText: Substring
+        if let colon = text.firstIndex(where: { $0 == ":" || $0 == "." }) {
+            hoursText = text[..<colon]
+            minutesText = text[text.index(after: colon)...]
+            guard minutesText.count == 2 else { return nil }
+        } else if text.count > 2 {
+            guard text.count == 4 else { return nil }
+            hoursText = text.prefix(2)
+            minutesText = text.suffix(2)
+        } else {
+            hoursText = Substring(text)
+            minutesText = "00"
+        }
+        guard (1...2).contains(hoursText.count),
+              hoursText.allSatisfy(isDigit), minutesText.allSatisfy(isDigit),
+              let hours = Int(hoursText), let minutes = Int(minutesText), minutes % 15 == 0, minutes < 60 else { return nil }
+        let total = (hours * 60 + minutes) * (signCharacter == "+" ? 1 : -1)
+        guard (-12 * 60)...(14 * 60) ~= total else { return nil }
+        if total == 0 { return "GMT" }
+        let sign = total > 0 ? "+" : "-"
+        return "GMT\(sign)\(String(format: "%02d%02d", abs(total) / 60, abs(total) % 60))"
     }
 
     // MARK: - Your own labels
@@ -407,6 +469,8 @@ enum WorldClockSupport {
             guard seen.insert(id).inserted else { return }
             if toPrefix { prefix.append(id) } else { other.append(id) }
         }
+        // An offset typed in full comes first, as "UTC+3".
+        if let offset = offsetZoneID(matching: query) { add(offset, toPrefix: true) }
         for (alias, id) in aliases.sorted(by: { $0.key < $1.key }) where alias.hasPrefix(needle) {
             add(id, toPrefix: true)
         }
