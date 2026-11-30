@@ -287,7 +287,7 @@ enum ClaudeHookSetup {
     SESSION=$(field session_id)
     [[ "$SESSION" =~ ^[0-9a-fA-F-]{36}$ ]] || exit 0
     # A permission notification names no call: it waits until the prompt or
-    # the turn ends, never until some tool finishes.
+    # the turn ends, never until some tool finishes or another call waits.
     NOTICE="$DIR/$SESSION.notice.json"
     # A next-step question shown this turn, waiting for the turn to end.
     PENDING="$DIR/.$SESSION.choice"
@@ -306,6 +306,8 @@ enum ClaudeHookSetup {
           && /usr/bin/plutil -convert json "$TMP" \
           && mv -f "$TMP" "$1"
         rm -f "$TMP"
+        # A claimed copy that could not be written is not a wait.
+        [ -s "$1" ] || rm -f "$1"
     }
     case "${1:-}" in
       clear)
@@ -332,8 +334,17 @@ enum ClaudeHookSetup {
         [ -e "$waiting" ] || exit 0
         # A tool finishing ends only its own wait: others may run alongside.
         ID=$(field tool_use_id)
-        [ -n "$ID" ] && rm -f "$DIR/$SESSION.$(by_id "$ID").json"
-        rm -f "$DIR/$SESSION.$(by_input).json"
+        if [ -n "$ID" ] && [ -e "$DIR/$SESSION.$(by_id "$ID").json" ]; then
+          rm -f "$DIR/$SESSION.$(by_id "$ID").json"
+          exit 0
+        fi
+        # Identical permission requests each hold a copy; one call ends one.
+        KEY=$(by_input)
+        LAST=""
+        for copy in "$DIR/$SESSION.$KEY.json" "$DIR/$SESSION.$KEY"-*.json; do
+          [ -e "$copy" ] && LAST="$copy"
+        done
+        [ -n "$LAST" ] && rm -f "$LAST"
         ;;
       set)
         EVENT=$(field hook_event_name)
@@ -349,18 +360,25 @@ enum ClaudeHookSetup {
           FILE="$NOTICE"
         else
           ID=$(field tool_use_id)
+          mkdir -p "$DIR"
           if [ "$EVENT" = "PreToolUse" ] && [ -n "$ID" ]; then
-            KEY=$(by_id "$ID")
+            FILE="$DIR/$SESSION.$(by_id "$ID").json"
           else
+            # The same tool and arguments may wait more than once: each
+            # request claims its own copy, <call>-2, <call>-3…
             KEY=$(by_input)
+            FILE="$DIR/$SESSION.$KEY.json"
+            COPY=1
+            until ( set -C; : > "$FILE" ) 2>/dev/null; do
+              COPY=$((COPY + 1))
+              [ "$COPY" -le 99 ] || exit 0
+              FILE="$DIR/$SESSION.$KEY-$COPY.json"
+            done
           fi
-          FILE="$DIR/$SESSION.$KEY.json"
         fi
         REASON=permission
         [ "$TOOL" = "AskUserQuestion" ] && REASON=question
         write "$FILE" "$REASON" "$TOOL"
-        # The call the notice stood for now has its own wait.
-        [ "$FILE" != "$NOTICE" ] && [ -e "$FILE" ] && rm -f "$NOTICE"
         ;;
     esac
     exit 0
