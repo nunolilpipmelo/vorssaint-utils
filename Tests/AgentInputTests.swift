@@ -225,7 +225,14 @@ enum AgentInputContract {
         forgetting.dropClosedChats()
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
         suite.expect(forgetting.finished.map(\.session) == [freshCLI],
-                     "a finished row whose chat was deleted goes; one without a chat stays")
+                     "a finished row whose chat was deleted goes")
+        let lookedUp = AgentRecentSessions(snapshots: Empty().eraseToAnyPublisher(),
+                                           chatFile: { $0 == cli ? newFile ?? chats : nil })
+        lookedUp.update(live: [liveSession(cli), liveSession(freshCLI)])
+        lookedUp.update(live: [])
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        suite.expect(lookedUp.finished.map(\.session) == [cli] && lookedUp.finished.first?.chatFile != nil,
+                     "a session that finishes stays listed only while it has a chat in the Claude app")
 
         // Sessions that finish stay listed by name for a while
         let recent = AgentRecentSessions(snapshots: Empty().eraseToAnyPublisher())

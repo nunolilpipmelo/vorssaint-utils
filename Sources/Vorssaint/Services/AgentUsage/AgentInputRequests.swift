@@ -501,18 +501,22 @@ final class AgentRecentSessions: ObservableObject {
         }
     }
 
-    /// Finds the chat of sessions that just finished, so a deleted chat's
-    /// row can go.
+    /// Finds the chat of sessions that just finished. One with no chat in
+    /// the Claude app, deleted or never there (as in a terminal), has
+    /// nothing a click could open, so it goes.
     private func findChats(for sessions: [String]) {
         guard let chatFile, !sessions.isEmpty else { return }
         DispatchQueue.global(qos: .utility).async {
-            let found = sessions.compactMap { session in chatFile(session).map { (session, $0) } }
+            let found = sessions.map { session in (session, chatFile(session)) }
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 var list = self.finished
                 for (session, file) in found {
-                    guard let index = list.firstIndex(where: { $0.session == session }) else { continue }
-                    list[index].chatFile = file
+                    if let file, let index = list.firstIndex(where: { $0.session == session }) {
+                        list[index].chatFile = file
+                    } else if file == nil {
+                        list.removeAll { $0.session == session }
+                    }
                 }
                 if list != self.finished { self.finished = list }
             }

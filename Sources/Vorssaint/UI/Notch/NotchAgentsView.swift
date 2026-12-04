@@ -811,8 +811,8 @@ private struct NotchAgentLiveCard: View {
             NotchAgentSessionRow(session: done.session, request: nil, text: inputText,
                                  label: "\(done.project), \(inputText.done)",
                                  onOpen: { opened in
-                                     // Its chat was deleted: nothing left to go back to.
-                                     if !opened, done.chatFile != nil { recent.forget(session: done.session) }
+                                     // Its chat is gone: nothing left to go back to.
+                                     if !opened { recent.forget(session: done.session) }
                                  }) { hovering in
                 finishedRow(done, now: now, showsTime: !hovering)
             }
