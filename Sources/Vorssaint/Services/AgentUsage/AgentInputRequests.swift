@@ -82,6 +82,25 @@ enum AgentInputSupport {
     /// written, is found after a file or two.
     static func claudeChat(forSession session: String, folder: URL = claudeChatsFolder(),
                            fileManager: FileManager = .default) -> String? {
+        claudeChatEntry(forSession: session, folder: folder, fileManager: fileManager)?.id
+    }
+
+    /// The file the Claude app keeps for a session's chat.
+    static func claudeChatFile(forSession session: String, folder: URL = claudeChatsFolder(),
+                               fileManager: FileManager = .default) -> URL? {
+        claudeChatEntry(forSession: session, folder: folder, fileManager: fileManager)?.file
+    }
+
+    /// Whether a chat's file is still there and not archived: the Claude app
+    /// removes the file when the chat is deleted.
+    static func chatIsOpen(_ file: URL) -> Bool {
+        guard let data = boundedContents(of: file, limit: 32 << 20),
+              let chat = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return false }
+        return chat["isArchived"] as? Bool != true
+    }
+
+    private static func claudeChatEntry(forSession session: String, folder: URL,
+                                        fileManager: FileManager) -> (id: String, file: URL)? {
         guard isSessionID(session) else { return nil }
         let wanted = session.lowercased()
         let keys: Set<URLResourceKey> = [.contentModificationDateKey]
@@ -103,7 +122,7 @@ enum AgentInputSupport {
                   chat["isArchived"] as? Bool != true else { continue }
             let runs = [chat["cliSessionId"], chat["lastAssistantCliSessionId"]]
                 .compactMap { ($0 as? String)?.lowercased() }
-            if runs.contains(wanted) { return id }
+            if runs.contains(wanted) { return (id, file.url) }
         }
         return nil
     }
@@ -145,7 +164,8 @@ enum AgentInputSupport {
                     let ended = Date(timeIntervalSince1970: active / 1000)
                     guard ended >= since else { continue }
                     let cwd = chat["cwd"] as? String ?? ""
-                    found.append(.init(session: session, project: (cwd as NSString).lastPathComponent, ended: ended))
+                    found.append(.init(session: session, project: (cwd as NSString).lastPathComponent, ended: ended,
+                                       chatFile: file))
                 }
             }
         }
@@ -426,6 +446,9 @@ final class AgentRecentSessions: ObservableObject {
         let session: String
         let project: String
         let ended: Date
+        /// The Claude app's file for the session's chat; nil when it ran
+        /// elsewhere, as in a terminal.
+        var chatFile: URL? = nil
     }
 
     /// How long a finished session stays listed.
@@ -440,8 +463,11 @@ final class AgentRecentSessions: ObservableObject {
     /// With `chats`, sessions the Claude app ran recently are listed too,
     /// so one that finished before this started watching still shows.
     init(snapshots: AnyPublisher<AgentUsageSnapshot, Never>,
-         chats: ((Date) -> [Finished])? = nil) {
+         chats: ((Date) -> [Finished])? = nil, chatFile: ((String) -> URL?)? = nil,
+         chatIsOpen: @escaping (URL) -> Bool = AgentInputSupport.chatIsOpen) {
         self.chats = chats
+        self.chatFile = chatFile
+        self.chatIsOpen = chatIsOpen
         subscription = snapshots.receive(on: DispatchQueue.main).sink { [weak self] in self?.update(live: $0.live) }
         // Finished sessions age out, and the app's chats are read again,
         // even while nothing else changes.
@@ -449,11 +475,49 @@ final class AgentRecentSessions: ObservableObject {
             guard let self else { return }
             self.update(live: Array(self.running.values))
             self.readChats()
+            self.dropClosedChats()
         }
         readChats()
     }
 
     private let chats: ((Date) -> [Finished])?
+    private let chatFile: ((String) -> URL?)?
+    private let chatIsOpen: (URL) -> Bool
+
+    /// Removes a session, as when its chat turns out to be gone.
+    func forget(session: String) {
+        finished.removeAll { $0.session == session }
+    }
+
+    /// Drops sessions whose chat was deleted or archived in the Claude app.
+    func dropClosedChats() {
+        let files = finished.compactMap { done in done.chatFile.map { (done.session, $0) } }
+        guard !files.isEmpty else { return }
+        let isOpen = chatIsOpen
+        DispatchQueue.global(qos: .utility).async {
+            let closed = files.filter { !isOpen($0.1) }.map(\.0)
+            guard !closed.isEmpty else { return }
+            DispatchQueue.main.async { [weak self] in closed.forEach { self?.forget(session: $0) } }
+        }
+    }
+
+    /// Finds the chat of sessions that just finished, so a deleted chat's
+    /// row can go.
+    private func findChats(for sessions: [String]) {
+        guard let chatFile, !sessions.isEmpty else { return }
+        DispatchQueue.global(qos: .utility).async {
+            let found = sessions.compactMap { session in chatFile(session).map { (session, $0) } }
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                var list = self.finished
+                for (session, file) in found {
+                    guard let index = list.firstIndex(where: { $0.session == session }) else { continue }
+                    list[index].chatFile = file
+                }
+                if list != self.finished { self.finished = list }
+            }
+        }
+    }
 
     private func readChats() {
         guard let chats else { return }
@@ -487,12 +551,15 @@ final class AgentRecentSessions: ObservableObject {
             if AgentInputSupport.isSessionID(id) { byID[id] = session }
         }
         var list = finished.filter { byID[$0.session] == nil && now.timeIntervalSince($0.ended) < Self.window }
+        var ended: [String] = []
         for (id, session) in running where byID[id] == nil {
             list.removeAll { $0.session == id }
             list.insert(Finished(session: id, project: session.project, ended: now), at: 0)
+            ended.append(id)
         }
         running = byID
         list = Array(list.prefix(Self.limit))
         if list != finished { finished = list }
+        findChats(for: ended)
     }
 }

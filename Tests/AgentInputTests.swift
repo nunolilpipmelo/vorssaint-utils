@@ -211,6 +211,21 @@ enum AgentInputContract {
                                                          folder: chats)
         suite.expect(seeded.map(\.session) == [freshCLI] && seeded.first?.project == "Fresh",
                      "chats the Claude app ran in the last minutes are found, by their folder's name")
+        let newFile = AgentInputSupport.claudeChatFile(forSession: cli, folder: chats)
+        let openBefore = newFile.map(AgentInputSupport.chatIsOpen) == true
+            && seeded.first?.chatFile.map(AgentInputSupport.chatIsOpen) == true
+            && !AgentInputSupport.chatIsOpen(workspace.appending(path: "local_gone.json"))
+        if let newFile { try? FileManager.default.removeItem(at: newFile) }
+        suite.expect(newFile?.lastPathComponent == "local_new.json" && openBefore
+                        && newFile.map(AgentInputSupport.chatIsOpen) == false,
+                     "a finished row knows its chat's file, and a deleted or archived chat reads as closed")
+        let forgetting = AgentRecentSessions(snapshots: Empty().eraseToAnyPublisher(), chatIsOpen: { _ in false })
+        forgetting.add([.init(session: cli, project: "A", ended: Date(), chatFile: newFile),
+                        .init(session: freshCLI, project: "B", ended: Date())])
+        forgetting.dropClosedChats()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        suite.expect(forgetting.finished.map(\.session) == [freshCLI],
+                     "a finished row whose chat was deleted goes; one without a chat stays")
 
         // Sessions that finish stay listed by name for a while
         let recent = AgentRecentSessions(snapshots: Empty().eraseToAnyPublisher())

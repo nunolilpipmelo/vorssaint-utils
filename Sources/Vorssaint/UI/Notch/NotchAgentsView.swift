@@ -619,6 +619,8 @@ private struct NotchAgentSessionRow<Content: View>: View {
     /// What VoiceOver reads for the row, and its own tooltip, if any.
     let label: String
     var detail: String? = nil
+    /// Told, after a click, whether the session's own chat opened.
+    var onOpen: ((Bool) -> Void)? = nil
     /// The row's content, told whether the pointer is over it: the time
     /// on the right makes room for the buttons then.
     @ViewBuilder let content: (Bool) -> Content
@@ -675,8 +677,9 @@ private struct NotchAgentSessionRow<Content: View>: View {
     /// so a click that could only bring the app forward leaves it showing.
     private func open() {
         let followUp = request?.reason == .choice ? session : nil
-        AgentInputMonitor.openChat(session: session, app: request?.app) { openedChat in
+        AgentInputMonitor.openChat(session: session, app: request?.app) { [onOpen] openedChat in
             if openedChat, let followUp { AgentInputMonitor.shared.dismissFollowUp(session: followUp) }
+            onOpen?(openedChat)
         }
     }
 
@@ -806,7 +809,11 @@ private struct NotchAgentLiveCard: View {
             }
         case .finished(let done):
             NotchAgentSessionRow(session: done.session, request: nil, text: inputText,
-                                 label: "\(done.project), \(inputText.done)") { hovering in
+                                 label: "\(done.project), \(inputText.done)",
+                                 onOpen: { opened in
+                                     // Its chat was deleted: nothing left to go back to.
+                                     if !opened, done.chatFile != nil { recent.forget(session: done.session) }
+                                 }) { hovering in
                 finishedRow(done, now: now, showsTime: !hovering)
             }
         }
@@ -862,20 +869,25 @@ private struct NotchAgentLiveCard: View {
             }
             if let request {
                 waitingLine(request, now: now)
-            } else if session.provider != .cursor {
+            } else if session.provider != .cursor, !details(session).isEmpty {
                 // Tokens the agent wrote, as its own window counts them; every
                 // call also reads the whole context again, which the tooltip and
-                // the cost include.
-                Text([AgentPricing.displayName(session.model),
-                      session.tokens.output > 0 ? text.written(AgentFormat.tokens(session.tokens.output)) : "",
-                      session.cost > 0 ? AgentFormat.cost(session.cost) : ""]
-                        .filter { !$0.isEmpty }.joined(separator: " · "))
+                // the cost include. Until there are any, the row is one line,
+                // centred like the others.
+                Text(details(session))
                     .font(.system(size: 9.5))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
         }
         .help(tokensHelp(session))
+    }
+
+    private func details(_ session: AgentLiveSession) -> String {
+        [AgentPricing.displayName(session.model),
+         session.tokens.output > 0 ? text.written(AgentFormat.tokens(session.tokens.output)) : "",
+         session.cost > 0 ? AgentFormat.cost(session.cost) : ""]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     private func tokensHelp(_ session: AgentLiveSession) -> String {
@@ -1346,5 +1358,6 @@ struct NotchAgentInputTag: View {
 extension AgentRecentSessions {
     /// Follows the sessions the usage service sees working.
     static let shared = AgentRecentSessions(snapshots: AgentUsageService.shared.$snapshot.eraseToAnyPublisher(),
-                                            chats: { AgentInputSupport.recentClaudeChats(since: $0) })
+                                            chats: { AgentInputSupport.recentClaudeChats(since: $0) },
+                                            chatFile: { AgentInputSupport.claudeChatFile(forSession: $0) })
 }
