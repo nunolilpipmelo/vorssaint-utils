@@ -174,8 +174,11 @@ struct MenuPanelView: View {
             focusedSection = section
         case .metric(let metric):
             focusedSection = nil
-            selectedMetric = metric
             selectedSection = metric.panelSection
+            // A reading clicked in the menu bar opens the normal panel on its
+            // tab, so every other tab stays one click away. The detail page is
+            // kept for the island and for a reading whose tab is hidden.
+            selectedMetric = notchSize == nil && isSectionVisible(metric.panelSection) ? nil : metric
         }
     }
 
@@ -375,6 +378,9 @@ struct MenuPanelView: View {
                 Button {
                     selectedSection = id
                     focusedSection = id
+                    // Moving off a clicked reading's tab: clicking that
+                    // reading again brings its tab back instead of closing.
+                    if notchSize == nil { MenuPanelFocus.shared.clearMetricFocus() }
                 } label: {
                     Image(systemName: id.symbolName)
                         .font(.system(size: 13.5, weight: .semibold))
