@@ -611,7 +611,8 @@ private struct NotchAgentSpendCard: View {
 /// does the same and, for a next-step question only, a cross clears it
 /// without switching apps.
 private struct NotchAgentSessionRow<Content: View>: View {
-    let session: String
+    /// Nil for the idle row, which opens the chat used last.
+    let session: String?
     let request: AgentInputRequest?
     let text: AgentInputStrings
     @ViewBuilder let content: () -> Content
@@ -623,7 +624,7 @@ private struct NotchAgentSessionRow<Content: View>: View {
             if hovering {
                 HStack(spacing: 3) {
                     button("arrow.up.right", help: text.openInClaude, action: open)
-                    if request?.reason == .choice {
+                    if let session, request?.reason == .choice {
                         button("xmark", help: text.dismiss) {
                             AgentInputMonitor.shared.dismissFollowUp(session: session)
                         }
@@ -648,7 +649,7 @@ private struct NotchAgentSessionRow<Content: View>: View {
 
     private func open() {
         AgentInputMonitor.openChat(session: session, app: request?.app)
-        if request?.reason == .choice { AgentInputMonitor.shared.dismissFollowUp(session: session) }
+        if let session, request?.reason == .choice { AgentInputMonitor.shared.dismissFollowUp(session: session) }
     }
 
     private func button(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
@@ -692,7 +693,14 @@ private struct NotchAgentLiveCard: View {
                 }
                 if live.isEmpty && quiet.isEmpty {
                     VStack(alignment: .leading, spacing: 5) {
-                        ForEach(providers) { idleRow($0) }
+                        ForEach(providers) { provider in
+                            if provider == .claude {
+                                // Nothing running: open the chat used last.
+                                NotchAgentSessionRow(session: nil, request: nil, text: inputText) { idleRow(provider) }
+                            } else {
+                                idleRow(provider)
+                            }
+                        }
                     }
                 } else {
                     TimelineView(.periodic(from: .now, by: 1)) { context in

@@ -108,6 +108,9 @@ enum AgentInputSupport {
         text.range(of: #"^local_[A-Za-z0-9-]{1,64}$"#, options: .regularExpression) != nil
     }
 
+    /// The Claude app's link that opens its most recently active chat.
+    static let lastChatLink = URL(string: "claude://code/continue?session=last&source=desktop_action")
+
     /// The Claude app's link that opens one of its chats.
     static func chatLink(_ chat: String) -> URL? {
         guard isChatID(chat) else { return nil }
@@ -344,11 +347,13 @@ final class AgentInputMonitor: ObservableObject {
     }
 
     /// Opens the session's own chat when it runs in the Claude app, else
-    /// brings forward the app it runs in.
-    static func openChat(session: String, app: String?) {
+    /// brings forward the app it runs in. With no session, opens the chat
+    /// used last.
+    static func openChat(session: String?, app: String?) {
         guard app == nil || app == AgentInputSupport.claudeAppBundleID else { return bringForward(app: app) }
         DispatchQueue.global(qos: .userInitiated).async {
-            let link = AgentInputSupport.claudeChat(forSession: session).flatMap(AgentInputSupport.chatLink)
+            let link = session.map { AgentInputSupport.claudeChat(forSession: $0).flatMap(AgentInputSupport.chatLink) }
+                ?? AgentInputSupport.lastChatLink
             DispatchQueue.main.async {
                 if let link, NSWorkspace.shared.open(link) { return }
                 bringForward(app: app)
