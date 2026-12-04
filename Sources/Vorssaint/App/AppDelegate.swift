@@ -633,8 +633,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             NotchService.shared.showMetric(detailKind, fromMenuBar: metric); return
         }
         if popoverIsOpen {
+            // A second click closes the panel only while it still shows this
+            // reading; after another tab, the click brings its tab back.
             if activeMetricReading == metric,
-               MenuPanelFocus.shared.activeMetric == detailKind {
+               MenuPanelFocus.shared.activeMetric == detailKind,
+               MenuPanelFocus.shared.isShowing(detailKind) {
                 activeMetricReading = nil
                 metricAnchorSwitchSerial &+= 1
                 MenuPanelFocus.shared.clearMetricFocus()
