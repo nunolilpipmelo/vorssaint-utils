@@ -620,7 +620,9 @@ private struct NotchAgentSessionRow<Content: View>: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 4) {
-            content().frame(maxWidth: .infinity, alignment: .leading)
+            // Clicks pass through to the row's button behind, which, unlike
+            // a tap gesture, takes the first click in an inactive window.
+            content().frame(maxWidth: .infinity, alignment: .leading).allowsHitTesting(false)
             if hovering {
                 HStack(spacing: 3) {
                     button("arrow.up.right", help: text.openInClaude, action: open)
@@ -636,15 +638,17 @@ private struct NotchAgentSessionRow<Content: View>: View {
         .padding(.horizontal, 6)
         .padding(.vertical, 4)
         .background(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(Color.white.opacity(hovering ? 0.08 : 0))
+            Button(action: open) {
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(Color.white.opacity(hovering ? 0.08 : 0))
+                    .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .help(text.openInClaude)
         )
-        .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         .padding(.horizontal, -6)
         .padding(.vertical, -4)
-        .onTapGesture(perform: open)
         .onHover { inside in withAnimation(.easeOut(duration: 0.12)) { hovering = inside } }
-        .help(text.openInClaude)
     }
 
     private func open() {
