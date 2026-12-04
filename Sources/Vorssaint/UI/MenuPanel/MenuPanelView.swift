@@ -57,6 +57,22 @@ final class MenuPanelFocus: ObservableObject {
         isSwitchingMetricAnchor = switching
     }
 
+    /// What the menu bar panel shows: a reading's own page, or else a tab.
+    /// Not published: only a click on a reading asks, to tell whether it is
+    /// already on screen and so closes the panel.
+    private(set) var shownMetric: MetricDetailKind?
+    private(set) var shownSection: PanelSectionID?
+
+    func setShown(metric: MetricDetailKind?, section: PanelSectionID) {
+        shownMetric = metric
+        shownSection = section
+    }
+
+    /// Whether the panel shows `kind`, as its own page or as its tab.
+    func isShowing(_ kind: MetricDetailKind) -> Bool {
+        shownMetric == kind || (shownMetric == nil && shownSection == kind.panelSection)
+    }
+
     func setPopoverVisible(_ visible: Bool) {
         guard popoverIsVisible != visible else { return }
         popoverIsVisible = visible
@@ -144,6 +160,9 @@ struct MenuPanelView: View {
         .onChange(of: focusedSection) { _, section in
             if let section { selectedSection = section }
         }
+        .onAppear(perform: reportShown)
+        .onChange(of: selectedMetric) { _, _ in reportShown() }
+        .onChange(of: activeSection) { _, _ in reportShown() }
     }
 
     private var monitorNeeds: SystemMonitorPanelNeeds {
@@ -161,6 +180,13 @@ struct MenuPanelView: View {
 
     private func syncMonitorSampling() {
         SystemMonitor.shared.setMenuPanelNeeds(monitorNeeds)
+    }
+
+    /// Tells the menu bar what this panel shows, however the tab changed
+    /// (a click, the keyboard, a drill-in such as connected devices).
+    private func reportShown() {
+        guard notchSize == nil else { return }
+        panelFocus.setShown(metric: selectedMetric, section: activeSection)
     }
 
     private func applyFocus(_ request: MenuPanelFocusRequest?) {
@@ -379,9 +405,6 @@ struct MenuPanelView: View {
                 Button {
                     selectedSection = id
                     focusedSection = id
-                    // Moving off a clicked reading's tab: clicking that
-                    // reading again brings its tab back instead of closing.
-                    if notchSize == nil { MenuPanelFocus.shared.clearMetricFocus() }
                 } label: {
                     Image(systemName: id.symbolName)
                         .font(.system(size: 13.5, weight: .semibold))
