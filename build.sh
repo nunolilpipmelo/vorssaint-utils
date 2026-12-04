@@ -317,6 +317,11 @@ if (( TEST )); then
         Sources/Vorssaint/Core/CodexAccountStrings.swift
         Sources/Vorssaint/Core/ClaudeAccountStrings.swift
         Sources/Vorssaint/Services/Notch/NotchAgentSupport.swift
+        Sources/Vorssaint/Services/AgentUsage/AgentInputRequests.swift
+        Sources/Vorssaint/Services/AgentUsage/ClaudeHookSetup.swift
+        Sources/Vorssaint/Services/Notch/AgentDotAnimation.swift
+        Sources/Vorssaint/Services/Notch/AgentDotAnimationData.swift
+        Sources/Vorssaint/Core/AgentInputStrings.swift
         Sources/Vorssaint/Core/NotchLockScreenStrings.swift
         Sources/Vorssaint/Services/Notch/NotchLockScreenSupport.swift
         Sources/Vorssaint/Services/AgentUsage/AgentUsageModels.swift
@@ -358,6 +363,7 @@ if (( TEST )); then
         Sources/Vorssaint/UI/Notch/NotchEqualizerBars.swift
         Sources/Vorssaint/UI/Notch/NotchScrollEdgeFade.swift
         Sources/Vorssaint/UI/Notch/NotchAgentComponents.swift
+        Sources/Vorssaint/UI/Notch/AgentDotAnimationView.swift
         Sources/Vorssaint/UI/Notch/NotchAgentAnimationView.swift
         Sources/Vorssaint/UI/WindowVisibilityReader.swift
         Sources/Vorssaint/Services/Notch/NotchMusicAutomationSupport.swift

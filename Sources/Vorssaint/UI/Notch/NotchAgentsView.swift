@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vorssaint
 
+import Combine
 import SwiftUI
 
 /// The AI page: cards the person picked, paired across the strip.
@@ -14,6 +15,7 @@ struct NotchAgentsView: View {
     @AppStorage(DefaultsKey.notchAgentsLimitDisplay) private var display = NotchAgentLimitDisplay.remaining.rawValue
     @AppStorage(DefaultsKey.notchAgentsCardOrder) private var cardOrder = ""
     @AppStorage(DefaultsKey.notchAgentsHiddenCards) private var hiddenCards = ""
+    @AppStorage(DefaultsKey.notchAgentsNowRows) private var nowRows = NotchAgentSupport.defaultNowRows
     @AppStorage(DefaultsKey.notchAgentsClaude) private var claude = true
     @AppStorage(DefaultsKey.notchAgentsCodex) private var codex = true
     @AppStorage(DefaultsKey.notchAgentsOpenCode) private var opencode = true
@@ -40,7 +42,7 @@ struct NotchAgentsView: View {
 
     private var rows: [[NotchAgentTile]] {
         // The strings are read here so a change in Settings redraws the page.
-        _ = (cardOrder, hiddenCards)
+        _ = (cardOrder, hiddenCards, nowRows)
         return NotchAgentSupport.rows(NotchAgentSupport.tiles(cards: NotchAgentSupport.cards(), providers: providers,
                                                               codexAccounts: codexAccounts.map(\.id),
                                                               claudeAccount: usage.claudeProfile.isDefault ? nil : usage.claudeProfile.id,
@@ -606,31 +608,178 @@ private struct NotchAgentSpendCard: View {
 
 // MARK: Now
 
+/// A Claude session: a click opens its chat (or brings forward the app it
+/// runs in), and a next-step question counts as seen. On hover, an arrow
+/// does the same and, for a next-step question only, a cross clears it
+/// without switching apps.
+private struct NotchAgentSessionRow<Content: View>: View {
+    /// Nil for the idle row, which opens the chat used last.
+    let session: String?
+    let request: AgentInputRequest?
+    let text: AgentInputStrings
+    /// What VoiceOver reads for the row, and its own tooltip, if any.
+    let label: String
+    var detail: String? = nil
+    /// Told, after a click, whether the session's own chat opened.
+    var onOpen: ((Bool) -> Void)? = nil
+    /// The row's content, told whether the pointer is over it: the time
+    /// on the right makes room for the buttons then.
+    @ViewBuilder let content: (Bool) -> Content
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 4) {
+            // Clicks pass through to the row's button behind, which, unlike
+            // a tap gesture, takes the first click in an inactive window.
+            content(hovering)
+                .frame(maxWidth: .infinity, minHeight: NotchAgentSupport.nowRowHeight,
+                       maxHeight: NotchAgentSupport.nowRowHeight, alignment: .leading)
+                .allowsHitTesting(false)
+            if hovering {
+                HStack(spacing: 3) {
+                    if let session, request?.reason == .choice {
+                        button("xmark", help: text.dismiss) {
+                            AgentInputMonitor.shared.dismissFollowUp(session: session)
+                        }
+                    }
+                    // Last, so the arrow sits in the same place on every row.
+                    button("arrow.up.right", help: text.openInClaude, action: open)
+                }
+                .transition(.opacity)
+            }
+        }
+        // The highlight reaches 6 points either side, into the card's margin,
+        // and its inset above and below is part of the row.
+        .padding(.horizontal, 6)
+        .padding(.vertical, NotchAgentSupport.nowRowInset)
+        .background(
+            Button(action: open) {
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(Color.white.opacity(hovering ? 0.08 : 0))
+                    .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .help([detail, text.openInClaude].compactMap { $0 }.joined(separator: "\n"))
+        )
+        .onHover { inside in withAnimation(.easeOut(duration: 0.12)) { hovering = inside } }
+        .onDisappear { hovering = false }
+        .padding(.horizontal, -6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityHint(text.openInClaude)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, open)
+        .accessibilityAction(named: text.dismiss) {
+            if let session, request?.reason == .choice { AgentInputMonitor.shared.dismissFollowUp(session: session) }
+        }
+    }
+
+    /// A next-step question counts as seen only once its own chat opened,
+    /// so a click that could only bring the app forward leaves it showing.
+    private func open() {
+        let followUp = request?.reason == .choice ? session : nil
+        AgentInputMonitor.openChat(session: session, app: request?.app) { [onOpen] openedChat in
+            if openedChat, let followUp { AgentInputMonitor.shared.dismissFollowUp(session: followUp) }
+            onOpen?(openedChat)
+        }
+    }
+
+    private func button(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 8.5, weight: .bold))
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(width: 18, height: 18)
+                .background(Circle().fill(Color.white.opacity(0.14)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+    }
+}
+
 private struct NotchAgentLiveCard: View {
     let snapshot: AgentUsageSnapshot
     let providers: [AgentProvider]
     let text: NotchAgentStrings
     @Environment(\.locale) private var locale
+    @ObservedObject private var inputs = AgentInputMonitor.shared
+    @ObservedObject private var l10n = L10n.shared
+
+    @ObservedObject private var recent = AgentRecentSessions.shared
+    @AppStorage(DefaultsKey.notchAgentsNowRows) private var rowCount = NotchAgentSupport.defaultNowRows
+
+    /// One row of the card, in the order they show: questions and
+    /// permissions first, then next steps, then work going on, then work
+    /// that finished a moment ago.
+    private enum Entry: Identifiable {
+        case waiting(AgentInputRequest, AgentLiveSession?)
+        case working(AgentLiveSession)
+        case finished(AgentRecentSessions.Finished)
+
+        var id: String {
+            switch self {
+            case .waiting(let request, _): return "w." + request.session
+            case .working(let session): return "l." + session.id
+            case .finished(let done): return "f." + done.session
+            }
+        }
+    }
+
+    private func entries(live: [AgentLiveSession]) -> [Entry] {
+        let waiting = providers.contains(.claude) ? inputs.requests : []
+        func liveSession(_ request: AgentInputRequest) -> AgentLiveSession? {
+            live.first { AgentInputSupport.sessionID(forLog: $0.id) == request.session }
+        }
+        let asking = waiting.filter { $0.reason != .choice }.map { Entry.waiting($0, liveSession($0)) }
+        let nextSteps = waiting.filter { $0.reason == .choice }.map { Entry.waiting($0, liveSession($0)) }
+        let waitingIDs = Set(waiting.map(\.session))
+        let working = live.filter { !waitingIDs.contains(AgentInputSupport.sessionID(forLog: $0.id)) }.map(Entry.working)
+        let liveIDs = Set(live.map { AgentInputSupport.sessionID(forLog: $0.id) })
+        let finished = providers.contains(.claude)
+            ? recent.finished.filter { $0.chatFile != nil && !liveIDs.contains($0.session) && !waitingIDs.contains($0.session) }
+                .map(Entry.finished)
+            : []
+        return asking + nextSteps + working + finished
+    }
 
     var body: some View {
         let live = snapshot.live.filter { providers.contains($0.provider) }
+        let all = entries(live: live)
+        let limit = NotchAgentSupport.clampedNowRows(rowCount)
+        let extra = max(0, all.count - limit)
         NotchAgentCardChrome {
             VStack(alignment: .leading, spacing: 7) {
                 NotchAgentCardHeader(title: text.liveCard, symbol: NotchAgentCard.live.symbol,
                                      tint: live.first?.provider.tint ?? .secondary) {
                     HStack(spacing: 4) {
-                        if live.count > 2 { NotchAgentChip(text: "+\(live.count - 2)") }
+                        if extra > 0 { NotchAgentChip(text: "+\(extra)") }
                         if let first = live.first { NotchAgentPulse(tint: first.provider.tint, size: 5) }
                     }
                 }
-                if live.isEmpty {
-                    VStack(alignment: .leading, spacing: 5) {
-                        ForEach(providers) { idleRow($0) }
+                if all.isEmpty {
+                    VStack(alignment: .leading, spacing: NotchAgentSupport.nowRowSpacing) {
+                        // As many as the card has room for, most recent first.
+                        ForEach(idleProviders.prefix(limit)) { provider in
+                            if provider == .claude {
+                                // Nothing running: open the chat used last.
+                                NotchAgentSessionRow(session: nil, request: nil, text: inputText,
+                                                     label: provider.displayName) { hovering in
+                                    idleRow(provider, showsTime: !hovering)
+                                }
+                            } else {
+                                idleRow(provider, showsTime: true)
+                                    .frame(height: NotchAgentSupport.nowRowHeight)
+                                    .padding(.vertical, NotchAgentSupport.nowRowInset)
+                            }
+                        }
                     }
                 } else {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
-                        VStack(alignment: .leading, spacing: 5) {
-                            ForEach(live.prefix(2)) { row($0, now: context.date) }
+                        VStack(alignment: .leading, spacing: NotchAgentSupport.nowRowSpacing) {
+                            ForEach(all.prefix(limit)) { entry in
+                                entryRow(entry, now: context.date)
+                            }
                         }
                     }
                 }
@@ -638,48 +787,181 @@ private struct NotchAgentLiveCard: View {
         }
     }
 
-    private func row(_ session: AgentLiveSession, now: Date) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            HStack(spacing: 4) {
-                NotchAgentGlyph(provider: session.provider, size: 9)
-                Text(session.project.isEmpty ? session.provider.displayName : session.project)
-                    .font(.system(size: 11, weight: .semibold))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Spacer(minLength: 4)
-                Text(AgentFormat.clock(now.timeIntervalSince(session.started)))
-                    .font(.system(size: 11, weight: .medium))
-                    .monospacedDigit()
-                    .foregroundStyle(session.provider.tint)
+    @ViewBuilder private func entryRow(_ entry: Entry, now: Date) -> some View {
+        switch entry {
+        case .waiting(let request, let session):
+            NotchAgentSessionRow(session: request.session, request: request, text: inputText,
+                                 label: "\(session.map(name) ?? requestName(request)), \(inputText.tag(request.reason))",
+                                 detail: session.map(tokensHelp)) { hovering in
+                if let session {
+                    row(session, now: now, request: request, showsClock: !hovering)
+                } else {
+                    quietRow(request, now: now)
+                }
             }
-            // Tokens the agent wrote, as its own window counts them; every
-            // call also reads the whole context again, which the tooltip and
-            // the cost include.
-            if session.provider != .cursor {
-                Text([AgentPricing.displayName(session.model),
-                      session.tokens.output > 0 ? text.written(AgentFormat.tokens(session.tokens.output)) : "",
-                      session.cost > 0 ? AgentFormat.cost(session.cost) : ""]
-                        .filter { !$0.isEmpty }.joined(separator: " · "))
+        case .working(let session):
+            if session.provider == .claude {
+                NotchAgentSessionRow(session: AgentInputSupport.sessionID(forLog: session.id), request: nil, text: inputText,
+                                     label: name(session), detail: tokensHelp(session)) { hovering in
+                    row(session, now: now, request: nil, showsClock: !hovering)
+                }
+            } else {
+                row(session, now: now, request: nil, showsClock: true)
+                    .frame(height: NotchAgentSupport.nowRowHeight)
+                    .padding(.vertical, NotchAgentSupport.nowRowInset)
+            }
+        case .finished(let done):
+            NotchAgentSessionRow(session: done.session, request: nil, text: inputText,
+                                 label: "\(finishedName(done)), \(inputText.done), \(finishedWhen(done))",
+                                 detail: inputText.done,
+                                 onOpen: { opened in
+                                     // Its chat is gone: nothing left to go back to.
+                                     if !opened { recent.forget(session: done.session) }
+                                 }) { hovering in
+                finishedRow(done, now: now, showsTime: !hovering)
+            }
+        }
+    }
+
+    /// A Claude session goes by its chat's title in the Claude app, as in
+    /// its sidebar; others, and sessions run elsewhere, by their folder.
+    private var idleProviders: [AgentProvider] {
+        providers.enumerated().sorted { a, b in
+            let first = snapshot.lastActivity[a.element] ?? .distantPast
+            let second = snapshot.lastActivity[b.element] ?? .distantPast
+            return first != second ? first > second : a.offset < b.offset
+        }.map(\.element)
+    }
+
+    private func name(_ session: AgentLiveSession) -> String {
+        if session.provider == .claude, let title = recent.titles[AgentInputSupport.sessionID(forLog: session.id)] {
+            return title
+        }
+        return session.project.isEmpty ? session.provider.displayName : session.project
+    }
+
+    private func requestName(_ request: AgentInputRequest) -> String {
+        recent.titles[request.session] ?? (request.project.isEmpty ? AgentProvider.claude.displayName : request.project)
+    }
+
+    private func finishedName(_ done: AgentRecentSessions.Finished) -> String {
+        recent.titles[done.session] ?? done.title
+            ?? (done.project.isEmpty ? AgentProvider.claude.displayName : done.project)
+    }
+
+    /// A session that finished a moment ago, on one line: its name and when.
+    private func finishedRow(_ done: AgentRecentSessions.Finished, now: Date, showsTime: Bool) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 8, weight: .bold))
+                .foregroundStyle(.secondary)
+                .frame(width: 9)
+            Text(finishedName(done))
+                .font(.system(size: 11, weight: .semibold))
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: 4)
+            if showsTime {
+                Text(finishedWhen(done))
                     .font(.system(size: 9.5))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
         }
-        .help(session.provider == .cursor ? session.provider.displayName : text.tokens(AgentFormat.tokens(session.tokens.total)) + " · "
-              + text.cached(AgentFormat.percent(session.tokens.cacheHitRate ?? 0)))
     }
 
-    private func idleRow(_ provider: AgentProvider) -> some View {
+    private func finishedWhen(_ done: AgentRecentSessions.Finished) -> String {
+        done.ended.formatted(.relative(presentation: .named, unitsStyle: .abbreviated).locale(locale))
+    }
+
+    private func row(_ session: AgentLiveSession, now: Date, request: AgentInputRequest?,
+                     showsClock: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 4) {
+                NotchAgentGlyph(provider: session.provider, size: 9)
+                Text(name(session))
+                    .font(.system(size: 11, weight: .semibold))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                if let request { NotchAgentInputTag(text: inputText.tag(request.reason), tint: request.tint) }
+                Spacer(minLength: 4)
+                if showsClock {
+                    Text(AgentFormat.clock(now.timeIntervalSince(session.started)))
+                        .font(.system(size: 11, weight: .medium))
+                        .monospacedDigit()
+                        .foregroundStyle(session.provider.tint)
+                }
+            }
+            if let request {
+                waitingLine(request, now: now)
+            } else if session.provider != .cursor, !details(session).isEmpty {
+                // Tokens the agent wrote, as its own window counts them; every
+                // call also reads the whole context again, which the tooltip and
+                // the cost include. Until there are any, the row is one line,
+                // centred like the others.
+                Text(details(session))
+                    .font(.system(size: 9.5))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .help(tokensHelp(session))
+    }
+
+    private func details(_ session: AgentLiveSession) -> String {
+        [AgentPricing.displayName(session.model),
+         session.tokens.output > 0 ? text.written(AgentFormat.tokens(session.tokens.output)) : "",
+         session.cost > 0 ? AgentFormat.cost(session.cost) : ""]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    private func tokensHelp(_ session: AgentLiveSession) -> String {
+        session.provider == .cursor ? session.provider.displayName : text.tokens(AgentFormat.tokens(session.tokens.total)) + " · "
+            + text.cached(AgentFormat.percent(session.tokens.cacheHitRate ?? 0))
+    }
+
+    private var inputText: AgentInputStrings { FeatureStrings.agentInput(l10n.language) }
+
+    /// "Permission · waiting 0:45".
+    private func waitingLine(_ request: AgentInputRequest, now: Date) -> some View {
+        Text([inputText.reason(request.reason),
+              inputText.waitingFor(AgentFormat.clock(max(0, now.timeIntervalSince(request.since))))]
+                .joined(separator: " · "))
+            .font(.system(size: 9.5))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+    }
+
+    /// A waiting session no longer counted as working: its name, the tag
+    /// and why it waits.
+    private func quietRow(_ request: AgentInputRequest, now: Date) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 4) {
+                NotchAgentInputGlyph(tint: request.tint, size: 9, animation: request.animation)
+                Text(requestName(request))
+                    .font(.system(size: 11, weight: .semibold))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                NotchAgentInputTag(text: inputText.tag(request.reason), tint: request.tint)
+                Spacer(minLength: 4)
+            }
+            waitingLine(request, now: now)
+        }
+    }
+
+    private func idleRow(_ provider: AgentProvider, showsTime: Bool) -> some View {
         HStack(spacing: 5) {
             NotchAgentGlyph(provider: provider, size: 9, working: false)
             Text(provider.displayName).font(.system(size: 10.5, weight: .medium))
             Spacer(minLength: 4)
-            Text(snapshot.lastActivity[provider].map {
-                $0.formatted(.relative(presentation: .named, unitsStyle: .abbreviated).locale(locale))
-            } ?? text.idle)
-                .font(.system(size: 9.5))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            if showsTime {
+                Text(snapshot.lastActivity[provider].map {
+                    $0.formatted(.relative(presentation: .named, unitsStyle: .abbreviated).locale(locale))
+                } ?? text.idle)
+                    .font(.system(size: 9.5))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
         }
     }
 }
@@ -1080,4 +1362,30 @@ private struct NotchAgentResetsCard: View {
         }
         .buttonStyle(NotchButtonStyle(cornerRadius: 10))
     }
+}
+
+/// The small tag beside a session waiting on its person.
+struct NotchAgentInputTag: View {
+    let text: String
+    var tint: Color = AgentProvider.claude.tint
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 9, weight: .semibold))
+            .foregroundStyle(tint)
+            .lineLimit(1)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1.5)
+            .background(Capsule().fill(tint.opacity(0.18)))
+    }
+}
+
+extension AgentRecentSessions {
+    /// Follows the sessions the usage service sees working.
+    static let shared = AgentRecentSessions(snapshots: AgentUsageService.shared.$snapshot.eraseToAnyPublisher(),
+                                            chats: { AgentInputSupport.recentClaudeChats(since: $0) },
+                                            chatFile: { AgentInputSupport.claudeChatFile(forSession: $0) },
+                                            waiting: AgentInputMonitor.shared.$requests.map { $0.map(\.session) }
+                                                .eraseToAnyPublisher(),
+                                            title: { AgentInputSupport.claudeChatTitle(forSession: $0) })
 }

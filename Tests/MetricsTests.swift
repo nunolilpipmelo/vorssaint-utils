@@ -270,6 +270,7 @@ struct MetricsTests {
                 WallpaperThumbnailTests.run(suite)
             }),
             ("world-clock", { WorldClockContract.run(suite) }),
+            ("agent-input", { AgentInputContract.run(suite) }),
             ("emoji", { CommandBarEmojiContract.run(suite) }),
         ]
         var selected = Set<String>()

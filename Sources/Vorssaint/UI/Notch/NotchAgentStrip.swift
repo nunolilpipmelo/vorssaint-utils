@@ -12,6 +12,7 @@ struct NotchAgentStrip: View {
     /// another display's when the island shows on every display.
     var displayGeometry: NotchGeometry? = nil
     @ObservedObject private var usage = AgentUsageService.shared
+    @ObservedObject private var inputs = AgentInputMonitor.shared
     @ObservedObject private var l10n = L10n.shared
     @AppStorage(DefaultsKey.notchAgentsReadout) private var readout = NotchAgentReadout.elapsed.rawValue
     @AppStorage(DefaultsKey.notchAgentsLimitDisplay) private var display = NotchAgentLimitDisplay.remaining.rawValue
@@ -23,19 +24,24 @@ struct NotchAgentStrip: View {
 
     var body: some View {
         // The last agent stopping empties the list before the strip has left.
-        NotchStripHold(usage.snapshot.live, shows: !usage.snapshot.live.isEmpty) { strip(live: $0) }
+        // A session waiting on its person keeps the strip, even after its
+        // turn went quiet long enough to stop counting as working.
+        let waiting = NotchAgentSupport.waitingRequests(inputs.requests)
+        NotchStripHold(usage.snapshot.live, shows: !usage.snapshot.live.isEmpty || !waiting.isEmpty) {
+            strip(live: $0, waiting: waiting)
+        }
     }
 
-    @ViewBuilder private func strip(live: [AgentLiveSession]) -> some View {
+    @ViewBuilder private func strip(live: [AgentLiveSession], waiting: [AgentInputRequest]) -> some View {
         // Resolve layout once per presentation update. The timeline captures
         // these values, so ticking the clock never remeasures the island or
         // walks the preferences for every font, inset and frame.
         let geometry = displayGeometry ?? service.compactActivityGeometry
         let working = working(live)
-        let tint = working.first?.tint ?? .white
+        let tint = waiting.isEmpty ? (working.first?.tint ?? .white) : AgentInputRequest.tint(of: waiting)
         let budget = geometry.compactActivityContentHeight - NotchLayout.compactEdgeGap * 2
         let iconSize = min(working.count > 1 ? 11.0 : 14.0, max(8, budget - 4))
-        let textSize = NotchAgentSupport.stripTextSize(height: geometry.compactActivityContentHeight)
+        let textSize = NotchAgentSupport.agentStripTextSize(height: geometry.compactActivityContentHeight)
         let iconInset = !geometry.compactActivityUsesFooter
             ? geometry.compactActivityEdgeInset(boxHeight: iconSize + 4, radius: (iconSize + 4) / 2) : 0
         let textInset = !geometry.compactActivityUsesFooter
@@ -44,7 +50,14 @@ struct NotchAgentStrip: View {
             Button { service.openActivity(.agents) } label: {
                 HStack(spacing: 1) {
                     if geometry.compactActivityWingWidth >= 28 {
-                        ForEach(working) { NotchAgentGlyph(provider: $0, size: iconSize) }
+                        // Waiting on the person takes the marks' place, so
+                        // "needs you" reads at a glance from either side.
+                        if waiting.isEmpty {
+                            ForEach(working) { NotchAgentGlyph(provider: $0, size: iconSize) }
+                        } else {
+                            NotchAgentInputGlyph(tint: tint, size: iconSize,
+                                                 animation: AgentInputRequest.animation(of: waiting))
+                        }
                     }
                 }
                 .padding(.leading, iconInset)
@@ -57,7 +70,7 @@ struct NotchAgentStrip: View {
                 Group {
                     if geometry.compactActivityWingWidth >= 42 {
                         NotchAgentReadoutTimeline(readout: NotchAgentReadout(rawValue: readout) ?? .elapsed) { date in
-                            let text = reading(at: date, live: live)
+                            let text = reading(at: date, live: live, waiting: waiting)
                             Text(text)
                                 .font(.system(size: textSize, weight: .medium))
                                 .monospacedDigit()
@@ -68,7 +81,7 @@ struct NotchAgentStrip: View {
                                 // passing, needs wider wings; the service
                                 // measures the same reading.
                                 .onChange(of: NotchAgentSupport.readingShape(text)) { _, _ in
-                                    DispatchQueue.main.async { service.refreshPresentation() }
+                                    DispatchQueue.main.async { service.fitAgentStrip() }
                                 }
                         }
                     }
@@ -84,19 +97,53 @@ struct NotchAgentStrip: View {
         .padding(.top, geometry.compactActivityTopPadding)
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(working.map(\.displayName).joined(separator: ", "))
-        .accessibilityValue(reading(at: Date(), live: live))
+        .accessibilityLabel(waiting.isEmpty ? working.map(\.displayName).joined(separator: ", ")
+                            : AgentProvider.claude.displayName)
+        .accessibilityValue(reading(at: Date(), live: live, waiting: waiting))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { service.openActivity(.agents) }
         .accessibilityHint(FeatureStrings.notch(l10n.language).open)
     }
 
-    private func reading(at now: Date, live: [AgentLiveSession]) -> String {
+    private func reading(at now: Date, live: [AgentLiveSession], waiting: [AgentInputRequest]) -> String {
         var snapshot = usage.snapshot
         snapshot.live = live
-        return NotchAgentSupport.stripReading(snapshot, readout: NotchAgentReadout(rawValue: readout) ?? .elapsed,
-                                              display: NotchAgentLimitDisplay(rawValue: display) ?? .remaining,
-                                              focus: NotchAgentLimitFocus(rawValue: focus) ?? .mostUsed, now: now)
+        return NotchAgentSupport.liveReading(snapshot, waiting: waiting,
+                                             readout: NotchAgentReadout(rawValue: readout) ?? .elapsed,
+                                             display: NotchAgentLimitDisplay(rawValue: display) ?? .remaining,
+                                             focus: NotchAgentLimitFocus(rawValue: focus) ?? .mostUsed, now: now)
+    }
+}
+
+extension AgentInputRequest {
+    /// Claude's color for a question or a permission; white for a question in
+    /// the app's next-step box, so the two read apart.
+    var tint: Color { reason == .choice ? .white : AgentProvider.claude.tint }
+
+    /// The island's "?" for every waiting session: white only when all of
+    /// them are next-step questions.
+    static func tint(of requests: [AgentInputRequest]) -> Color {
+        requests.allSatisfy { $0.reason == .choice } ? .white : AgentProvider.claude.tint
+    }
+
+    /// The question mark, or the sliding chevron for a next-step question.
+    var animation: AgentDotAnimation { reason == .choice ? .nextStep : .question }
+
+    static func animation(of requests: [AgentInputRequest]) -> AgentDotAnimation {
+        requests.allSatisfy { $0.reason == .choice } ? .nextStep : .question
+    }
+}
+
+/// The question mark in dots (or the next-step chevron), tinted, while a session waits
+/// on its person; its still frame when the person asked for reduced motion.
+struct NotchAgentInputGlyph: View {
+    let tint: Color
+    let size: CGFloat
+    var animation: AgentDotAnimation = .question
+
+    var body: some View {
+        AgentDotAnimationView(animation: animation, tint: tint, size: size)
+            .frame(width: size * 1.45 + 1, height: size + 4)
     }
 }
 

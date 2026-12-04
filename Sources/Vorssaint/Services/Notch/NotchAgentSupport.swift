@@ -62,6 +62,8 @@ struct NotchAgentTile: Identifiable, Equatable {
     var namesDefaultAccount = false
     /// When nothing is running, the Now card lists each visible provider.
     var idleProviderCount = 0
+    /// The rows the Now card keeps room for, as chosen in Settings.
+    var nowRows = 0
     var id: String { card.rawValue + (provider.map { "." + $0.rawValue } ?? "") + (accountID.map { "." + $0 } ?? "") }
 }
 
@@ -180,6 +182,30 @@ enum NotchAgentSupport {
             ?? mostSpent { AgentLimitSupport.binding($0, now: now) }
     }
 
+    /// The sessions waiting on their person that the island shows: only
+    /// Claude's hook reports them, so none while Claude is left out, and
+    /// follow-up questions only while they are included.
+    static func waitingRequests(_ requests: [AgentInputRequest] = AgentInputMonitor.shared.requests,
+                                in defaults: UserDefaults = .standard) -> [AgentInputRequest] {
+        guard showsNeedsInput(in: defaults) else { return [] }
+        return showsFollowUps(in: defaults) ? requests : requests.filter { $0.reason != .choice }
+    }
+
+    static func showsFollowUps(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: DefaultsKey.notchAgentsFollowUps) as? Bool ?? true
+    }
+
+    /// Whether Claude waiting on its person shows: live activity on, Claude
+    /// followed and the option itself on. The hook may still be missing.
+    static func showsNeedsInput(in defaults: UserDefaults = .standard) -> Bool {
+        showsLiveActivity(in: defaults) && providers(in: defaults).contains(.claude)
+            && (defaults.object(forKey: DefaultsKey.notchAgentsNeedsInput) as? Bool ?? true)
+    }
+
+    static func needsInputAlert(in defaults: UserDefaults = .standard) -> Bool {
+        showsNeedsInput(in: defaults) && (defaults.object(forKey: DefaultsKey.notchAgentsNeedsInputAlert) as? Bool ?? true)
+    }
+
     static func showsLiveActivity(in defaults: UserDefaults = .standard) -> Bool {
         isEnabled(in: defaults) && (defaults.object(forKey: DefaultsKey.notchAgentsLiveActivity) as? Bool ?? true)
     }
@@ -231,6 +257,14 @@ enum NotchAgentSupport {
     static let stripCameraGap: CGFloat = 6
 
     static func stripTextSize(height: CGFloat) -> CGFloat { min(15, height - 7) }
+
+    /// The agent strip's reading, "Needs you" included, at the size of a
+    /// notice's title (NotchCapsuleLayout.titleFont), so the strip and the
+    /// notices it leads to read as one voice.
+    static let agentReadingMaximum: CGFloat = 12
+    static func agentStripTextSize(height: CGFloat) -> CGFloat {
+        min(agentReadingMaximum, stripTextSize(height: height))
+    }
 
     /// What the strip shows beside the camera while agents work: the reading
     /// the person chose, or the time elapsed while that one is unknown.
@@ -291,6 +325,22 @@ enum NotchAgentSupport {
             : text.usedShare(AgentFormat.percent(window.usedFraction))
     }
 
+    /// What the strip's reading side shows: the waiting sessions while any
+    /// wait on their person, "Next step" while only follow-ups wait,
+    /// otherwise the chosen reading. The island
+    /// measures and draws this same text.
+    static func liveReading(_ snapshot: AgentUsageSnapshot, waiting: [AgentInputRequest],
+                            readout: NotchAgentReadout, display: NotchAgentLimitDisplay,
+                            focus: NotchAgentLimitFocus, now: Date,
+                            language: AppLanguage = L10n.shared.language) -> String {
+        // A session stuck on its person outranks a follow-up, which reads
+        // "Next step" only when it is all that waits.
+        let urgent = waiting.filter { $0.reason != .choice }
+        if !urgent.isEmpty { return FeatureStrings.agentInput(language).waiting(count: urgent.count) }
+        if !waiting.isEmpty { return FeatureStrings.agentInput(language).nextStep }
+        return stripReading(snapshot, readout: readout, display: display, focus: focus, now: now)
+    }
+
     /// Every digit takes the same width, so a reading's shape, not its value,
     /// sets the strip's width: "12:34" and "59:59" match, "1:00:00" is wider.
     static func readingShape(_ reading: String) -> String {
@@ -332,7 +382,8 @@ enum NotchAgentSupport {
                 ? [NotchAgentTile(card: .resets, provider: .codex, namesDefaultAccount: !codexAccounts.isEmpty)] : []
             case .live:
                 let working = snapshot.live.contains { providers.contains($0.provider) }
-                return [NotchAgentTile(card: .live, provider: nil, idleProviderCount: working ? 0 : providers.count)]
+                return [NotchAgentTile(card: .live, provider: nil, idleProviderCount: working ? 0 : providers.count,
+                                       nowRows: nowRows())]
             default: return [NotchAgentTile(card: card, provider: nil)]
             }
         }
@@ -363,10 +414,42 @@ enum NotchAgentSupport {
     static func height(of row: [NotchAgentTile]) -> CGFloat {
         if row.contains(where: \.card.fullWidth) { return chartHeight }
         let base = row.contains { $0.accountID != nil || $0.namesDefaultAccount } ? accountCardHeight : cardHeight
-        guard let count = row.first(where: { $0.idleProviderCount > 0 })?.idleProviderCount else { return base }
-        // Vertical padding, header and header gap take 44 points. Each idle
-        // mark needs 15 points, with a 5-point gap between providers.
-        return max(base, 44 + 15 * CGFloat(count) + 5 * CGFloat(count - 1))
+        // Vertical padding, header and header gap take 44 points.
+        var height = base
+        if let rows = row.first(where: { $0.nowRows > 0 })?.nowRows {
+            // The Now card keeps room for its rows whatever is running, so
+            // the island doesn't grow and shrink as sessions come and go.
+            height = max(height, nowCardHeight(rows: rows))
+        }
+        // Idle providers take a row each, as many as the Now card has room
+        // for, so its height never depends on what is running.
+        if row.contains(where: { $0.nowRows > 0 }) { return height }
+        guard let count = row.first(where: { $0.idleProviderCount > 0 })?.idleProviderCount else { return height }
+        return max(height, nowCardHeight(rows: count))
+    }
+
+    // MARK: Now card rows
+
+    /// Every row is as tall as one with two lines, so a row never changes
+    /// height when what it says does.
+    static let nowRowHeight: CGFloat = 26
+    /// The hover highlight's room above and below a row's text.
+    static let nowRowInset: CGFloat = 2
+    static let nowRowSpacing: CGFloat = 2
+    static let defaultNowRows = 2
+    static let nowRowChoices = Array(1...5)
+
+    /// Padding, header and header gap, then the rows.
+    static func nowCardHeight(rows: Int) -> CGFloat {
+        44 + (nowRowHeight + 2 * nowRowInset) * CGFloat(rows) + nowRowSpacing * CGFloat(max(rows - 1, 0))
+    }
+
+    static func clampedNowRows(_ value: Int) -> Int {
+        min(max(value, nowRowChoices.first!), nowRowChoices.last!)
+    }
+
+    static func nowRows(defaults: UserDefaults = .standard) -> Int {
+        clampedNowRows(defaults.object(forKey: DefaultsKey.notchAgentsNowRows) as? Int ?? defaultNowRows)
     }
 
     /// An account card's line in place of its windows while it has none, or
