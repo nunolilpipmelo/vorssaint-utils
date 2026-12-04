@@ -606,11 +606,13 @@ private struct NotchAgentSpendCard: View {
 
 // MARK: Now
 
-/// A session waiting for the person: a click brings its app forward, and a
-/// next-step question counts as seen. On hover, an arrow does the same and,
-/// for a next-step question only, a cross clears it without switching apps.
-private struct NotchAgentWaitingRow<Content: View>: View {
-    let request: AgentInputRequest
+/// A Claude session: a click opens its chat (or brings forward the app it
+/// runs in), and a next-step question counts as seen. On hover, an arrow
+/// does the same and, for a next-step question only, a cross clears it
+/// without switching apps.
+private struct NotchAgentSessionRow<Content: View>: View {
+    let session: String
+    let request: AgentInputRequest?
     let text: AgentInputStrings
     @ViewBuilder let content: () -> Content
     @State private var hovering = false
@@ -621,9 +623,9 @@ private struct NotchAgentWaitingRow<Content: View>: View {
             if hovering {
                 HStack(spacing: 3) {
                     button("arrow.up.right", help: text.openInClaude, action: open)
-                    if request.reason == .choice {
+                    if request?.reason == .choice {
                         button("xmark", help: text.dismiss) {
-                            AgentInputMonitor.shared.dismissFollowUp(session: request.session)
+                            AgentInputMonitor.shared.dismissFollowUp(session: session)
                         }
                     }
                 }
@@ -645,8 +647,8 @@ private struct NotchAgentWaitingRow<Content: View>: View {
     }
 
     private func open() {
-        AgentInputMonitor.bringForward(request)
-        if request.reason == .choice { AgentInputMonitor.shared.dismissFollowUp(session: request.session) }
+        AgentInputMonitor.openChat(session: session, app: request?.app)
+        if request?.reason == .choice { AgentInputMonitor.shared.dismissFollowUp(session: session) }
     }
 
     private func button(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
@@ -696,20 +698,19 @@ private struct NotchAgentLiveCard: View {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         VStack(alignment: .leading, spacing: 5) {
                             ForEach(quiet.prefix(2)) { request in
-                                NotchAgentWaitingRow(request: request, text: inputText) {
+                                NotchAgentSessionRow(session: request.session, request: request, text: inputText) {
                                     quietRow(request, now: context.date)
                                 }
                             }
                             ForEach(live.prefix(max(0, 2 - quiet.count))) { session in
-                                let request = waiting.first {
-                                    $0.session == AgentInputSupport.sessionID(forLog: session.id)
-                                }
-                                if let request {
-                                    NotchAgentWaitingRow(request: request, text: inputText) {
+                                let id = AgentInputSupport.sessionID(forLog: session.id)
+                                let request = waiting.first { $0.session == id }
+                                if session.provider == .claude {
+                                    NotchAgentSessionRow(session: id, request: request, text: inputText) {
                                         row(session, now: context.date, request: request)
                                     }
                                 } else {
-                                    row(session, now: context.date, request: nil)
+                                    row(session, now: context.date, request: request)
                                 }
                             }
                         }

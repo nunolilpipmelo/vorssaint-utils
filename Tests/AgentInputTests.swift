@@ -166,6 +166,31 @@ enum AgentInputContract {
                      "switching profiles drops the old profile's waits at once and watches the new folder")
         monitor.stop()
 
+        // A click opens the Claude app's chat that runs the session
+        let chats = folder.deletingLastPathComponent()
+            .appending(path: "vorssaint-claude-chats-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: chats) }
+        let workspace = chats.appending(path: "account/workspace", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: workspace, withIntermediateDirectories: true)
+        let cli = UUID().uuidString.lowercased()
+        func chat(_ id: String, _ fields: [String: Any]) {
+            let data = try? JSONSerialization.data(withJSONObject: fields.merging(["sessionId": id]) { $1 })
+            try? data?.write(to: workspace.appending(path: "\(id).json"))
+        }
+        chat("local_old", ["cliSessionId": cli, "lastActivityAt": 1.0])
+        chat("local_new", ["lastAssistantCliSessionId": cli, "lastActivityAt": 5.0])
+        chat("local_gone", ["cliSessionId": cli, "lastActivityAt": 9.0, "isArchived": true])
+        chat("local_bad id", ["cliSessionId": cli, "lastActivityAt": 9.0])
+        chat("local_other", ["cliSessionId": UUID().uuidString, "lastActivityAt": 9.0])
+        suite.expect(AgentInputSupport.claudeChat(forSession: cli.uppercased(), folder: chats) == "local_new"
+                        && AgentInputSupport.claudeChat(forSession: UUID().uuidString, folder: chats) == nil
+                        && AgentInputSupport.claudeChat(forSession: "../\(cli)", folder: chats) == nil,
+                     "a session finds its most recent unarchived chat in the Claude app, and nothing else")
+        suite.expect(AgentInputSupport.chatLink("local_new")?.absoluteString
+                        == "claude://code/continue?session=local_new&source=desktop_action"
+                        && AgentInputSupport.chatLink("local_x&y=z") == nil,
+                     "the chat link names only a valid chat id")
+
         ClaudeHookSetupContract.run(suite)
         AgentDotAnimationContract.run(suite)
 

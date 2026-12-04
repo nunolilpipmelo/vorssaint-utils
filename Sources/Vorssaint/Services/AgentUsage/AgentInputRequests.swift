@@ -69,6 +69,51 @@ enum AgentInputSupport {
         UUID(uuidString: text) != nil
     }
 
+    /// Where the Claude app keeps a file per chat, which names the Claude
+    /// Code session behind it.
+    static func claudeChatsFolder(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {
+        home.appending(path: "Library/Application Support/Claude/claude-code-sessions", directoryHint: .isDirectory)
+    }
+
+    /// The Claude app's id for the chat running a Claude Code session, as
+    /// "local_…", or nil when no chat there runs it (as in a terminal). The
+    /// most recently active chat wins, and archived ones are skipped.
+    static func claudeChat(forSession session: String, folder: URL = claudeChatsFolder(),
+                           fileManager: FileManager = .default) -> String? {
+        guard isSessionID(session) else { return nil }
+        let wanted = session.lowercased()
+        var best: (id: String, active: Double)?
+        // Account, then workspace, then one file per chat.
+        for account in (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] {
+            for workspace in (try? fileManager.contentsOfDirectory(at: account, includingPropertiesForKeys: nil)) ?? [] {
+                for file in (try? fileManager.contentsOfDirectory(at: workspace, includingPropertiesForKeys: nil)) ?? []
+                where file.lastPathComponent.hasPrefix("local_") && file.pathExtension == "json" {
+                    guard let data = boundedContents(of: file, limit: 4 << 20),
+                          data.range(of: Data(wanted.utf8)) != nil || data.range(of: Data(session.uppercased().utf8)) != nil,
+                          let chat = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                          let id = chat["sessionId"] as? String, isChatID(id),
+                          chat["isArchived"] as? Bool != true else { continue }
+                    let runs = [chat["cliSessionId"], chat["lastAssistantCliSessionId"]]
+                        .compactMap { ($0 as? String)?.lowercased() }
+                    guard runs.contains(wanted) else { continue }
+                    let active = chat["lastActivityAt"] as? Double ?? 0
+                    if best == nil || active > best!.active { best = (id, active) }
+                }
+            }
+        }
+        return best?.id
+    }
+
+    static func isChatID(_ text: String) -> Bool {
+        text.range(of: #"^local_[A-Za-z0-9-]{1,64}$"#, options: .regularExpression) != nil
+    }
+
+    /// The Claude app's link that opens one of its chats.
+    static func chatLink(_ chat: String) -> URL? {
+        guard isChatID(chat) else { return nil }
+        return URL(string: "claude://code/continue?session=\(chat)&source=desktop_action")
+    }
+
     /// The session a wait file belongs to, when its name is one the hook
     /// writes: a session id, then the call (a 32-digit hash, with `-2` to
     /// `-99` for another copy of an identical permission request, `notice` for a
@@ -123,15 +168,15 @@ enum AgentInputSupport {
     /// file actually opened and bounded while reading, so a leftover never
     /// loads whole. Links are not followed, and a pipe or device swapped in
     /// is never read, so nothing can block the reads.
-    static func boundedContents(of url: URL) -> Data? {
+    static func boundedContents(of url: URL, limit: Int = maxFileSize) -> Data? {
         let descriptor = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
         guard descriptor >= 0 else { return nil }
         let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
         defer { try? handle.close() }
         var info = stat()
         guard fstat(descriptor, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG,
-              info.st_size <= maxFileSize,
-              let data = try? handle.read(upToCount: maxFileSize + 1), data.count <= maxFileSize else { return nil }
+              info.st_size <= limit,
+              let data = try? handle.read(upToCount: limit + 1), data.count <= limit else { return nil }
         return data
     }
 
@@ -287,10 +332,27 @@ final class AgentInputMonitor: ObservableObject {
     /// Brings forward the app the session runs in, the Claude app when the
     /// hook could not tell.
     static func bringForward(_ request: AgentInputRequest?) {
-        let bundleID = request?.app ?? AgentInputSupport.claudeAppBundleID
+        bringForward(app: request?.app)
+    }
+
+    static func bringForward(app: String?) {
+        let bundleID = app ?? AgentInputSupport.claudeAppBundleID
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = true
         NSWorkspace.shared.openApplication(at: url, configuration: configuration)
+    }
+
+    /// Opens the session's own chat when it runs in the Claude app, else
+    /// brings forward the app it runs in.
+    static func openChat(session: String, app: String?) {
+        guard app == nil || app == AgentInputSupport.claudeAppBundleID else { return bringForward(app: app) }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let link = AgentInputSupport.claudeChat(forSession: session).flatMap(AgentInputSupport.chatLink)
+            DispatchQueue.main.async {
+                if let link, NSWorkspace.shared.open(link) { return }
+                bringForward(app: app)
+            }
+        }
     }
 }
