@@ -625,12 +625,13 @@ private struct NotchAgentSessionRow<Content: View>: View {
             content().frame(maxWidth: .infinity, alignment: .leading).allowsHitTesting(false)
             if hovering {
                 HStack(spacing: 3) {
-                    button("arrow.up.right", help: text.openInClaude, action: open)
                     if let session, request?.reason == .choice {
                         button("xmark", help: text.dismiss) {
                             AgentInputMonitor.shared.dismissFollowUp(session: session)
                         }
                     }
+                    // Last, so the arrow sits in the same place on every row.
+                    button("arrow.up.right", help: text.openInClaude, action: open)
                 }
                 .transition(.opacity)
             }
