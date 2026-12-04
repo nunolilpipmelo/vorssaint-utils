@@ -173,6 +173,7 @@ enum AgentInputSupport {
                           let data = boundedContents(of: file, limit: 32 << 20),
                           let chat = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                           chat["isArchived"] as? Bool != true,
+                          let chatID = chat["sessionId"] as? String, isChatID(chatID),
                           let session = ((chat["lastAssistantCliSessionId"] ?? chat["cliSessionId"]) as? String)?.lowercased(),
                           isSessionID(session),
                           let active = (chat["lastActivityAt"] as? NSNumber)?.doubleValue else { continue }
@@ -479,6 +480,17 @@ final class AgentRecentSessions: ObservableObject {
     private var waitingSessions: Set<String> = []
     private var waitingSubscription: AnyCancellable?
     private var running: [String: AgentLiveSession] = [:]
+    /// Sessions that finished, until their chat is found: one with none
+    /// never shows, rather than showing for a moment.
+    private var pending: [String: Finished] = [:]
+    /// Rows a click found without a chat, kept out until working again.
+    private var dismissed: Set<String> = []
+    /// When a session's title was last looked for and not found, so a
+    /// session with none is not looked for at every change.
+    private var titleMisses: [String: Date] = [:]
+    private var readingTitles = false
+    /// Asked for while a read was going on: read new ones once it ends.
+    private var titlesAgain = false
     private var subscription: AnyCancellable?
     private var sweep: Timer?
 
@@ -499,7 +511,7 @@ final class AgentRecentSessions: ObservableObject {
         subscription = snapshots.receive(on: DispatchQueue.main).sink { [weak self] in self?.update(live: $0.live) }
         // Finished sessions age out, and the app's chats are read again,
         // even while nothing else changes.
-        sweep = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
             guard let self else { return }
             self.update(live: Array(self.running.values))
             self.readChats()
@@ -507,6 +519,9 @@ final class AgentRecentSessions: ObservableObject {
             // A new chat gets its title after its first turn.
             self.readTitles(onlyNew: false)
         }
+        // Common modes, so it keeps time while a menu is open.
+        RunLoop.main.add(timer, forMode: .common)
+        sweep = timer
         readChats()
     }
 
@@ -515,25 +530,44 @@ final class AgentRecentSessions: ObservableObject {
     private let chatIsOpen: (URL) -> Bool
     private let titleLookup: ((String) -> String?)?
 
-    /// Reads the titles of the sessions shown, or only of those not read yet.
-    func readTitles(onlyNew: Bool) {
+    /// Reads the titles of the sessions shown, or only of those not read
+    /// yet, one read at a time. A session looked for in the last minute
+    /// without a title waits for the next minute's read.
+    func readTitles(onlyNew: Bool, now: Date = Date()) {
         guard let titleLookup else { return }
+        guard !readingTitles else { titlesAgain = true; return }
         let shown = Set(running.keys).union(waitingSessions).union(finished.map(\.session))
-        let sessions = onlyNew ? shown.filter { titles[$0] == nil } : shown
+        let sessions = onlyNew
+            ? shown.filter { titles[$0] == nil && now.timeIntervalSince(titleMisses[$0] ?? .distantPast) >= 60 }
+            : shown
         guard !sessions.isEmpty else { return }
+        readingTitles = true
         DispatchQueue.global(qos: .utility).async {
             let found = sessions.map { ($0, titleLookup($0)) }
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
+                self.readingTitles = false
                 var next = self.titles.filter { shown.contains($0.key) }
-                for (session, title) in found { next[session] = title }
+                for (session, title) in found {
+                    // A read that finds nothing, as while the app rewrites
+                    // the file, keeps the title already shown.
+                    if let title { next[session] = title; self.titleMisses[session] = nil }
+                    else { self.titleMisses[session] = now }
+                }
+                self.titleMisses = self.titleMisses.filter { shown.contains($0.key) }
                 if next != self.titles { self.titles = next }
+                if self.titlesAgain {
+                    self.titlesAgain = false
+                    self.readTitles(onlyNew: true)
+                }
             }
         }
     }
 
-    /// Removes a session, as when its chat turns out to be gone.
+    /// Removes a session, as when its chat turns out to be gone; it stays
+    /// out until it works again.
     func forget(session: String) {
+        dismissed.insert(session)
         finished.removeAll { $0.session == session }
     }
 
@@ -558,15 +592,13 @@ final class AgentRecentSessions: ObservableObject {
             let found = sessions.map { session in (session, chatFile(session)) }
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
-                var list = self.finished
+                var ready: [Finished] = []
                 for (session, file) in found {
-                    if let file, let index = list.firstIndex(where: { $0.session == session }) {
-                        list[index].chatFile = file
-                    } else if file == nil {
-                        list.removeAll { $0.session == session }
-                    }
+                    guard var done = self.pending.removeValue(forKey: session), let file else { continue }
+                    done.chatFile = file
+                    ready.append(done)
                 }
-                if list != self.finished { self.finished = list }
+                self.add(ready)
             }
         }
     }
@@ -583,13 +615,16 @@ final class AgentRecentSessions: ObservableObject {
     /// Adds sessions known to have finished, unless working now or listed.
     func add(_ found: [Finished], now: Date = Date()) {
         var list = finished
-        for done in found where running[done.session] == nil && !list.contains(where: { $0.session == done.session })
+        for done in found where running[done.session] == nil && !dismissed.contains(done.session)
+            && !list.contains(where: { $0.session == done.session })
             && now.timeIntervalSince(done.ended) < Self.window {
             list.append(done)
         }
         list = Array(list.sorted { $0.ended > $1.ended }.prefix(Self.limit))
         if list != finished { finished = list }
-        for done in found { if let title = done.title, titles[done.session] == nil { titles[done.session] = title } }
+        var named = titles
+        for done in found { if let title = done.title, named[done.session] == nil { named[done.session] = title } }
+        if named != titles { titles = named }
     }
 
     deinit { sweep?.invalidate() }
@@ -607,8 +642,14 @@ final class AgentRecentSessions: ObservableObject {
         var ended: [String] = []
         for (id, session) in running where byID[id] == nil {
             list.removeAll { $0.session == id }
-            list.insert(Finished(session: id, project: session.project, ended: now), at: 0)
+            let done = Finished(session: id, project: session.project, ended: now)
+            // With chats to look in, it waits there until its chat is found.
+            if chatFile == nil { list.insert(done, at: 0) } else { pending[id] = done }
             ended.append(id)
+        }
+        for id in byID.keys {
+            dismissed.remove(id)
+            pending[id] = nil
         }
         running = byID
         list = Array(list.prefix(Self.limit))

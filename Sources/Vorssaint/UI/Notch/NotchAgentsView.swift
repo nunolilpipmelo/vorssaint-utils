@@ -737,7 +737,8 @@ private struct NotchAgentLiveCard: View {
         let working = live.filter { !waitingIDs.contains(AgentInputSupport.sessionID(forLog: $0.id)) }.map(Entry.working)
         let liveIDs = Set(live.map { AgentInputSupport.sessionID(forLog: $0.id) })
         let finished = providers.contains(.claude)
-            ? recent.finished.filter { !liveIDs.contains($0.session) && !waitingIDs.contains($0.session) }.map(Entry.finished)
+            ? recent.finished.filter { $0.chatFile != nil && !liveIDs.contains($0.session) && !waitingIDs.contains($0.session) }
+                .map(Entry.finished)
             : []
         return asking + nextSteps + working + finished
     }
@@ -758,7 +759,8 @@ private struct NotchAgentLiveCard: View {
                 }
                 if all.isEmpty {
                     VStack(alignment: .leading, spacing: NotchAgentSupport.nowRowSpacing) {
-                        ForEach(providers) { provider in
+                        // As many as the card has room for, most recent first.
+                        ForEach(idleProviders.prefix(limit)) { provider in
                             if provider == .claude {
                                 // Nothing running: open the chat used last.
                                 NotchAgentSessionRow(session: nil, request: nil, text: inputText,
@@ -810,7 +812,8 @@ private struct NotchAgentLiveCard: View {
             }
         case .finished(let done):
             NotchAgentSessionRow(session: done.session, request: nil, text: inputText,
-                                 label: "\(finishedName(done)), \(inputText.done)",
+                                 label: "\(finishedName(done)), \(inputText.done), \(finishedWhen(done))",
+                                 detail: inputText.done,
                                  onOpen: { opened in
                                      // Its chat is gone: nothing left to go back to.
                                      if !opened { recent.forget(session: done.session) }
@@ -822,6 +825,14 @@ private struct NotchAgentLiveCard: View {
 
     /// A Claude session goes by its chat's title in the Claude app, as in
     /// its sidebar; others, and sessions run elsewhere, by their folder.
+    private var idleProviders: [AgentProvider] {
+        providers.enumerated().sorted { a, b in
+            let first = snapshot.lastActivity[a.element] ?? .distantPast
+            let second = snapshot.lastActivity[b.element] ?? .distantPast
+            return first != second ? first > second : a.offset < b.offset
+        }.map(\.element)
+    }
+
     private func name(_ session: AgentLiveSession) -> String {
         if session.provider == .claude, let title = recent.titles[AgentInputSupport.sessionID(forLog: session.id)] {
             return title
@@ -851,13 +862,16 @@ private struct NotchAgentLiveCard: View {
                 .truncationMode(.middle)
             Spacer(minLength: 4)
             if showsTime {
-                Text(done.ended.formatted(.relative(presentation: .named, unitsStyle: .abbreviated).locale(locale)))
+                Text(finishedWhen(done))
                     .font(.system(size: 9.5))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
         }
-        .help(inputText.done)
+    }
+
+    private func finishedWhen(_ done: AgentRecentSessions.Finished) -> String {
+        done.ended.formatted(.relative(presentation: .named, unitsStyle: .abbreviated).locale(locale))
     }
 
     private func row(_ session: AgentLiveSession, now: Date, request: AgentInputRequest?,

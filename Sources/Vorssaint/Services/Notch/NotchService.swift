@@ -4287,6 +4287,8 @@ final class NotchService: ObservableObject {
         // the logs, and only matter while live activity shows.
         if modules.contains(.agents), NotchAgentSupport.showsNeedsInput() {
             AgentInputMonitor.shared.start()
+            // Watches sessions finish from the start, not from when the Now card first draws.
+            _ = AgentRecentSessions.shared
             AgentInputMonitor.shared.$requests
                 .map { $0.map(\.session) }
                 .removeDuplicates()

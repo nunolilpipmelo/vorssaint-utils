@@ -245,6 +245,25 @@ enum AgentInputContract {
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
         suite.expect(titled.titles == [cli: "Working chat", freshCLI: "Asking chat"],
                      "working and waiting sessions are named by their chat's title in the Claude app")
+        var lookups = 0
+        let untitled = AgentRecentSessions(snapshots: Empty().eraseToAnyPublisher(),
+                                           title: { _ in lookups += 1; return nil })
+        for _ in 0..<5 {
+            untitled.update(live: [liveSession(cli)])
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+        suite.expect(lookups == 1 && untitled.titles.isEmpty,
+                     "a session with no title is looked for once a minute, not at every change")
+        let dismissing = AgentRecentSessions(snapshots: Empty().eraseToAnyPublisher())
+        let gone = AgentRecentSessions.Finished(session: cli, project: "A", ended: Date(), chatFile: chats)
+        dismissing.add([gone])
+        dismissing.forget(session: cli)
+        dismissing.add([gone])
+        let stayedOut = dismissing.finished.isEmpty
+        dismissing.update(live: [liveSession(cli)])
+        dismissing.update(live: [])
+        suite.expect(stayedOut && dismissing.finished.map(\.session) == [cli],
+                     "a row whose chat a click found gone stays out until the session works again")
 
         // Sessions that finish stay listed by name for a while
         let recent = AgentRecentSessions(snapshots: Empty().eraseToAnyPublisher())

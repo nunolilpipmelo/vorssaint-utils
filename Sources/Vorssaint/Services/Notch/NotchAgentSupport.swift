@@ -421,8 +421,10 @@ enum NotchAgentSupport {
             // the island doesn't grow and shrink as sessions come and go.
             height = max(height, nowCardHeight(rows: rows))
         }
+        // Idle providers take a row each, as many as the Now card has room
+        // for, so its height never depends on what is running.
+        if row.contains(where: { $0.nowRows > 0 }) { return height }
         guard let count = row.first(where: { $0.idleProviderCount > 0 })?.idleProviderCount else { return height }
-        // Idle providers take a row each, as tall as any other.
         return max(height, nowCardHeight(rows: count))
     }
 

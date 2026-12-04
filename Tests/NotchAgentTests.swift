@@ -3355,9 +3355,9 @@ enum NotchAgentTests {
             let providers = Array(allProviders.suffix(count))
             let idle = NotchAgentSupport.tiles(cards: [.live, .spend], providers: providers)
             let live = NotchAgentSupport.tiles(cards: [.live, .spend], providers: providers, snapshot: AgentUsageSnapshot(live: [active]))
-            suite.expect(NotchAgentSupport.contentHeight([idle]) >= 44 + 15 * CGFloat(count) + 5 * CGFloat(count - 1)
+            suite.expect(NotchAgentSupport.contentHeight([idle]) == nowHeight
                             && NotchAgentSupport.contentHeight([live]) == nowHeight,
-                         "the Now card fits all \(count) idle rows and returns to its regular height while working")
+                         "the Now card keeps its height with \(count) idle providers and while working")
         }
         suite.expect(NotchAgentSupport.rows([limits, codex, spend, trend], width: 424) == [[limits, codex], [spend], [trend]]
                         && NotchAgentSupport.rows([limits, trend, codex], width: 424) == [[limits], [trend], [codex]],
