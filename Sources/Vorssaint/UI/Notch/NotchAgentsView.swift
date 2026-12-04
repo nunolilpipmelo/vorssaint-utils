@@ -619,8 +619,6 @@ private struct NotchAgentSessionRow<Content: View>: View {
     /// What VoiceOver reads for the row, and its own tooltip, if any.
     let label: String
     var detail: String? = nil
-    /// The idle rows keep their own, shorter height.
-    var compact = false
     /// The row's content, told whether the pointer is over it: the time
     /// on the right makes room for the buttons then.
     @ViewBuilder let content: (Bool) -> Content
@@ -631,8 +629,8 @@ private struct NotchAgentSessionRow<Content: View>: View {
             // Clicks pass through to the row's button behind, which, unlike
             // a tap gesture, takes the first click in an inactive window.
             content(hovering)
-                .frame(maxWidth: .infinity, minHeight: compact ? nil : NotchAgentSupport.nowRowHeight,
-                       maxHeight: compact ? nil : NotchAgentSupport.nowRowHeight, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: NotchAgentSupport.nowRowHeight,
+                       maxHeight: NotchAgentSupport.nowRowHeight, alignment: .leading)
                 .allowsHitTesting(false)
             if hovering {
                 HStack(spacing: 3) {
@@ -663,7 +661,6 @@ private struct NotchAgentSessionRow<Content: View>: View {
         .onHover { inside in withAnimation(.easeOut(duration: 0.12)) { hovering = inside } }
         .onDisappear { hovering = false }
         .padding(.horizontal, -6)
-        .padding(.vertical, compact ? -NotchAgentSupport.nowRowInset : 0)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityHint(text.openInClaude)
@@ -756,16 +753,18 @@ private struct NotchAgentLiveCard: View {
                     }
                 }
                 if all.isEmpty {
-                    VStack(alignment: .leading, spacing: 5) {
+                    VStack(alignment: .leading, spacing: NotchAgentSupport.nowRowSpacing) {
                         ForEach(providers) { provider in
                             if provider == .claude {
                                 // Nothing running: open the chat used last.
                                 NotchAgentSessionRow(session: nil, request: nil, text: inputText,
-                                                     label: provider.displayName, compact: true) { hovering in
+                                                     label: provider.displayName) { hovering in
                                     idleRow(provider, showsTime: !hovering)
                                 }
                             } else {
                                 idleRow(provider, showsTime: true)
+                                    .frame(height: NotchAgentSupport.nowRowHeight)
+                                    .padding(.vertical, NotchAgentSupport.nowRowInset)
                             }
                         }
                     }
@@ -1346,5 +1345,6 @@ struct NotchAgentInputTag: View {
 
 extension AgentRecentSessions {
     /// Follows the sessions the usage service sees working.
-    static let shared = AgentRecentSessions(snapshots: AgentUsageService.shared.$snapshot.eraseToAnyPublisher())
+    static let shared = AgentRecentSessions(snapshots: AgentUsageService.shared.$snapshot.eraseToAnyPublisher(),
+                                            chats: { AgentInputSupport.recentClaudeChats(since: $0) })
 }

@@ -204,6 +204,13 @@ enum AgentInputContract {
                         && AgentInputSupport.openTarget(session: nil, app: nil, folder: chats)
                         == .lastChat(AgentInputSupport.lastChatLink!),
                      "a click opens the session's chat, the app it runs in, or with no session the last chat")
+        let freshCLI = UUID().uuidString.lowercased()
+        chat("local_fresh", ["cliSessionId": freshCLI, "cwd": "/Users/me/Projects/Fresh",
+                             "lastActivityAt": Int(Date().addingTimeInterval(-120).timeIntervalSince1970 * 1000)], age: 60)
+        let seeded = AgentInputSupport.recentClaudeChats(since: Date().addingTimeInterval(-AgentRecentSessions.window),
+                                                         folder: chats)
+        suite.expect(seeded.map(\.session) == [freshCLI] && seeded.first?.project == "Fresh",
+                     "chats the Claude app ran in the last minutes are found, by their folder's name")
 
         // Sessions that finish stay listed by name for a while
         let recent = AgentRecentSessions(snapshots: Empty().eraseToAnyPublisher())
@@ -223,6 +230,15 @@ enum AgentInputContract {
         recent.update(live: [liveSession(first)], now: start.addingTimeInterval(30))
         let resumed = recent.finished.map(\.session)
         recent.update(live: [], now: start.addingTimeInterval(30 + AgentRecentSessions.window + 1))
+        let late = AgentRecentSessions(snapshots: Empty().eraseToAnyPublisher())
+        let lateNow = Date()
+        late.update(live: [liveSession(first)], now: lateNow)
+        late.add([.init(session: first, project: "A", ended: lateNow.addingTimeInterval(-60)),
+                  .init(session: second, project: "B", ended: lateNow.addingTimeInterval(-60)),
+                  .init(session: "old", project: "C", ended: lateNow.addingTimeInterval(-AgentRecentSessions.window - 1))],
+                 now: lateNow)
+        suite.expect(late.finished.map(\.session) == [second],
+                     "chats that finished before watching began are listed, unless working now or too old")
         suite.expect(noneYet && afterFirst == [first] && afterBoth == [second, first] && resumed == [second]
                         && recent.finished.map(\.session) == [first],
                      "finished Claude sessions list newest first, leave when working again and age out")

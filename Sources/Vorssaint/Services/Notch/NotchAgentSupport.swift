@@ -422,8 +422,8 @@ enum NotchAgentSupport {
             height = max(height, nowCardHeight(rows: rows))
         }
         guard let count = row.first(where: { $0.idleProviderCount > 0 })?.idleProviderCount else { return height }
-        // Each idle mark needs 15 points, with a 5-point gap between providers.
-        return max(height, 44 + 15 * CGFloat(count) + 5 * CGFloat(count - 1))
+        // Idle providers take a row each, as tall as any other.
+        return max(height, nowCardHeight(rows: count))
     }
 
     // MARK: Now card rows

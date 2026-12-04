@@ -123,6 +123,35 @@ enum AgentInputSupport {
         return claudeChat(forSession: session, folder: folder).flatMap(chatLink).map(OpenTarget.chat) ?? .app(app)
     }
 
+    /// Claude app chats active since a moment, as finished sessions: the
+    /// Claude Code session each runs, its folder's name and when it was last
+    /// active. Only files written since then are read.
+    static func recentClaudeChats(since: Date, folder: URL = claudeChatsFolder(),
+                                  fileManager: FileManager = .default) -> [AgentRecentSessions.Finished] {
+        let keys: Set<URLResourceKey> = [.contentModificationDateKey]
+        var found: [AgentRecentSessions.Finished] = []
+        for account in (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] {
+            for workspace in (try? fileManager.contentsOfDirectory(at: account, includingPropertiesForKeys: nil)) ?? [] {
+                for file in (try? fileManager.contentsOfDirectory(at: workspace, includingPropertiesForKeys: Array(keys))) ?? []
+                where file.lastPathComponent.hasPrefix("local_") && file.pathExtension == "json" {
+                    guard let modified = (try? file.resourceValues(forKeys: keys))?.contentModificationDate,
+                          modified >= since,
+                          let data = boundedContents(of: file, limit: 32 << 20),
+                          let chat = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                          chat["isArchived"] as? Bool != true,
+                          let session = ((chat["lastAssistantCliSessionId"] ?? chat["cliSessionId"]) as? String)?.lowercased(),
+                          isSessionID(session),
+                          let active = (chat["lastActivityAt"] as? NSNumber)?.doubleValue else { continue }
+                    let ended = Date(timeIntervalSince1970: active / 1000)
+                    guard ended >= since else { continue }
+                    let cwd = chat["cwd"] as? String ?? ""
+                    found.append(.init(session: session, project: (cwd as NSString).lastPathComponent, ended: ended))
+                }
+            }
+        }
+        return found.sorted { $0.ended > $1.ended }
+    }
+
     static func isChatID(_ text: String) -> Bool {
         text.range(of: #"^local_[A-Za-z0-9-]{1,64}$"#, options: .regularExpression) != nil
     }
@@ -408,13 +437,42 @@ final class AgentRecentSessions: ObservableObject {
     private var subscription: AnyCancellable?
     private var sweep: Timer?
 
-    init(snapshots: AnyPublisher<AgentUsageSnapshot, Never>) {
+    /// With `chats`, sessions the Claude app ran recently are listed too,
+    /// so one that finished before this started watching still shows.
+    init(snapshots: AnyPublisher<AgentUsageSnapshot, Never>,
+         chats: ((Date) -> [Finished])? = nil) {
+        self.chats = chats
         subscription = snapshots.receive(on: DispatchQueue.main).sink { [weak self] in self?.update(live: $0.live) }
-        // Finished sessions age out even while nothing else changes.
+        // Finished sessions age out, and the app's chats are read again,
+        // even while nothing else changes.
         sweep = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             guard let self else { return }
             self.update(live: Array(self.running.values))
+            self.readChats()
         }
+        readChats()
+    }
+
+    private let chats: ((Date) -> [Finished])?
+
+    private func readChats() {
+        guard let chats else { return }
+        let since = Date().addingTimeInterval(-Self.window)
+        DispatchQueue.global(qos: .utility).async {
+            let found = chats(since)
+            DispatchQueue.main.async { [weak self] in self?.add(found) }
+        }
+    }
+
+    /// Adds sessions known to have finished, unless working now or listed.
+    func add(_ found: [Finished], now: Date = Date()) {
+        var list = finished
+        for done in found where running[done.session] == nil && !list.contains(where: { $0.session == done.session })
+            && now.timeIntervalSince(done.ended) < Self.window {
+            list.append(done)
+        }
+        list = Array(list.sorted { $0.ended > $1.ended }.prefix(Self.limit))
+        if list != finished { finished = list }
     }
 
     deinit { sweep?.invalidate() }
