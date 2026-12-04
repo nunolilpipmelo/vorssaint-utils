@@ -76,32 +76,51 @@ enum AgentInputSupport {
     }
 
     /// The Claude app's id for the chat running a Claude Code session, as
-    /// "local_…", or nil when no chat there runs it (as in a terminal). The
-    /// most recently active chat wins, and archived ones are skipped.
+    /// "local_…", or nil when no chat there runs it (as in a terminal).
+    /// Archived chats are skipped. Chat files are read newest first, so a
+    /// session that is working or waiting, whose chat the app has just
+    /// written, is found after a file or two.
     static func claudeChat(forSession session: String, folder: URL = claudeChatsFolder(),
                            fileManager: FileManager = .default) -> String? {
         guard isSessionID(session) else { return nil }
         let wanted = session.lowercased()
-        var best: (id: String, active: Double)?
+        let keys: Set<URLResourceKey> = [.contentModificationDateKey]
         // Account, then workspace, then one file per chat.
+        var files: [(url: URL, modified: Date)] = []
         for account in (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] {
             for workspace in (try? fileManager.contentsOfDirectory(at: account, includingPropertiesForKeys: nil)) ?? [] {
-                for file in (try? fileManager.contentsOfDirectory(at: workspace, includingPropertiesForKeys: nil)) ?? []
+                for file in (try? fileManager.contentsOfDirectory(at: workspace, includingPropertiesForKeys: Array(keys))) ?? []
                 where file.lastPathComponent.hasPrefix("local_") && file.pathExtension == "json" {
-                    guard let data = boundedContents(of: file, limit: 4 << 20),
-                          data.range(of: Data(wanted.utf8)) != nil || data.range(of: Data(session.uppercased().utf8)) != nil,
-                          let chat = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                          let id = chat["sessionId"] as? String, isChatID(id),
-                          chat["isArchived"] as? Bool != true else { continue }
-                    let runs = [chat["cliSessionId"], chat["lastAssistantCliSessionId"]]
-                        .compactMap { ($0 as? String)?.lowercased() }
-                    guard runs.contains(wanted) else { continue }
-                    let active = chat["lastActivityAt"] as? Double ?? 0
-                    if best == nil || active > best!.active { best = (id, active) }
+                    files.append((file, (try? file.resourceValues(forKeys: keys))?.contentModificationDate ?? .distantPast))
                 }
             }
         }
-        return best?.id
+        for file in files.sorted(by: { $0.modified > $1.modified }) {
+            guard let data = boundedContents(of: file.url, limit: 32 << 20),
+                  data.range(of: Data(wanted.utf8)) != nil || data.range(of: Data(session.uppercased().utf8)) != nil,
+                  let chat = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let id = chat["sessionId"] as? String, isChatID(id),
+                  chat["isArchived"] as? Bool != true else { continue }
+            let runs = [chat["cliSessionId"], chat["lastAssistantCliSessionId"]]
+                .compactMap { ($0 as? String)?.lowercased() }
+            if runs.contains(wanted) { return id }
+        }
+        return nil
+    }
+
+    /// Where a click on a session goes: its own chat in the Claude app, the
+    /// chat used last when there is no session (the idle row), or else the
+    /// app the session runs in.
+    enum OpenTarget: Equatable {
+        case chat(URL)
+        case lastChat(URL)
+        case app(String?)
+    }
+
+    static func openTarget(session: String?, app: String?, folder: URL = claudeChatsFolder()) -> OpenTarget {
+        guard app == nil || app == claudeAppBundleID else { return .app(app) }
+        guard let session else { return lastChatLink.map(OpenTarget.lastChat) ?? .app(app) }
+        return claudeChat(forSession: session, folder: folder).flatMap(chatLink).map(OpenTarget.chat) ?? .app(app)
     }
 
     static func isChatID(_ text: String) -> Bool {
@@ -348,15 +367,24 @@ final class AgentInputMonitor: ObservableObject {
 
     /// Opens the session's own chat when it runs in the Claude app, else
     /// brings forward the app it runs in. With no session, opens the chat
-    /// used last.
-    static func openChat(session: String?, app: String?) {
-        guard app == nil || app == AgentInputSupport.claudeAppBundleID else { return bringForward(app: app) }
+    /// used last. `openedChat` learns, on main, whether the session's own
+    /// chat opened.
+    static func openChat(session: String?, app: String?, openedChat: ((Bool) -> Void)? = nil) {
         DispatchQueue.global(qos: .userInitiated).async {
-            let link = session.map { AgentInputSupport.claudeChat(forSession: $0).flatMap(AgentInputSupport.chatLink) }
-                ?? AgentInputSupport.lastChatLink
+            let target = AgentInputSupport.openTarget(session: session, app: app)
             DispatchQueue.main.async {
-                if let link, NSWorkspace.shared.open(link) { return }
-                bringForward(app: app)
+                switch target {
+                case .chat(let link):
+                    let opened = NSWorkspace.shared.open(link)
+                    if !opened { bringForward(app: app) }
+                    openedChat?(opened)
+                case .lastChat(let link):
+                    if !NSWorkspace.shared.open(link) { bringForward(app: app) }
+                    openedChat?(false)
+                case .app(let app):
+                    bringForward(app: app)
+                    openedChat?(false)
+                }
             }
         }
     }

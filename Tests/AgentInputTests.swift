@@ -173,15 +173,17 @@ enum AgentInputContract {
         let workspace = chats.appending(path: "account/workspace", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: workspace, withIntermediateDirectories: true)
         let cli = UUID().uuidString.lowercased()
-        func chat(_ id: String, _ fields: [String: Any]) {
+        func chat(_ id: String, _ fields: [String: Any], age: TimeInterval) {
+            let url = workspace.appending(path: "\(id).json")
             let data = try? JSONSerialization.data(withJSONObject: fields.merging(["sessionId": id]) { $1 })
-            try? data?.write(to: workspace.appending(path: "\(id).json"))
+            try? data?.write(to: url)
+            try? FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-age)], ofItemAtPath: url.path)
         }
-        chat("local_old", ["cliSessionId": cli, "lastActivityAt": 1.0])
-        chat("local_new", ["lastAssistantCliSessionId": cli, "lastActivityAt": 5.0])
-        chat("local_gone", ["cliSessionId": cli, "lastActivityAt": 9.0, "isArchived": true])
-        chat("local_bad id", ["cliSessionId": cli, "lastActivityAt": 9.0])
-        chat("local_other", ["cliSessionId": UUID().uuidString, "lastActivityAt": 9.0])
+        chat("local_old", ["cliSessionId": cli, "lastActivityAt": 1], age: 500)
+        chat("local_new", ["lastAssistantCliSessionId": cli, "lastActivityAt": 5], age: 100)
+        chat("local_gone", ["cliSessionId": cli, "isArchived": true], age: 10)
+        chat("local_bad id", ["cliSessionId": cli], age: 10)
+        chat("local_other", ["cliSessionId": UUID().uuidString], age: 1)
         suite.expect(AgentInputSupport.claudeChat(forSession: cli.uppercased(), folder: chats) == "local_new"
                         && AgentInputSupport.claudeChat(forSession: UUID().uuidString, folder: chats) == nil
                         && AgentInputSupport.claudeChat(forSession: "../\(cli)", folder: chats) == nil,
@@ -190,6 +192,17 @@ enum AgentInputContract {
                         == "claude://code/continue?session=local_new&source=desktop_action"
                         && AgentInputSupport.chatLink("local_x&y=z") == nil,
                      "the chat link names only a valid chat id")
+        let terminal = "com.apple.Terminal"
+        suite.expect(AgentInputSupport.openTarget(session: cli, app: nil, folder: chats)
+                        == .chat(AgentInputSupport.chatLink("local_new")!)
+                        && AgentInputSupport.openTarget(session: cli, app: AgentInputSupport.claudeAppBundleID, folder: chats)
+                        == .chat(AgentInputSupport.chatLink("local_new")!)
+                        && AgentInputSupport.openTarget(session: cli, app: terminal, folder: chats) == .app(terminal)
+                        && AgentInputSupport.openTarget(session: UUID().uuidString, app: nil, folder: chats) == .app(nil)
+                        && AgentInputSupport.openTarget(session: "agent-a1b2", app: nil, folder: chats) == .app(nil)
+                        && AgentInputSupport.openTarget(session: nil, app: nil, folder: chats)
+                        == .lastChat(AgentInputSupport.lastChatLink!),
+                     "a click opens the session's chat, the app it runs in, or with no session the last chat")
 
         ClaudeHookSetupContract.run(suite)
         AgentDotAnimationContract.run(suite)

@@ -615,6 +615,9 @@ private struct NotchAgentSessionRow<Content: View>: View {
     let session: String?
     let request: AgentInputRequest?
     let text: AgentInputStrings
+    /// What VoiceOver reads for the row, and its own tooltip, if any.
+    let label: String
+    var detail: String? = nil
     @ViewBuilder let content: () -> Content
     @State private var hovering = false
 
@@ -636,8 +639,9 @@ private struct NotchAgentSessionRow<Content: View>: View {
                 .transition(.opacity)
             }
         }
+        // Rows sit 5 points apart, so the highlight reaches 2 beyond each.
         .padding(.horizontal, 6)
-        .padding(.vertical, 4)
+        .padding(.vertical, 2)
         .background(
             Button(action: open) {
                 RoundedRectangle(cornerRadius: 9, style: .continuous)
@@ -645,16 +649,29 @@ private struct NotchAgentSessionRow<Content: View>: View {
                     .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
             }
             .buttonStyle(.plain)
-            .help(text.openInClaude)
+            .help([detail, text.openInClaude].compactMap { $0 }.joined(separator: "\n"))
         )
-        .padding(.horizontal, -6)
-        .padding(.vertical, -4)
         .onHover { inside in withAnimation(.easeOut(duration: 0.12)) { hovering = inside } }
+        .onDisappear { hovering = false }
+        .padding(.horizontal, -6)
+        .padding(.vertical, -2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityHint(text.openInClaude)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, open)
+        .accessibilityAction(named: text.dismiss) {
+            if let session, request?.reason == .choice { AgentInputMonitor.shared.dismissFollowUp(session: session) }
+        }
     }
 
+    /// A next-step question counts as seen only once its own chat opened,
+    /// so a click that could only bring the app forward leaves it showing.
     private func open() {
-        AgentInputMonitor.openChat(session: session, app: request?.app)
-        if let session, request?.reason == .choice { AgentInputMonitor.shared.dismissFollowUp(session: session) }
+        let followUp = request?.reason == .choice ? session : nil
+        AgentInputMonitor.openChat(session: session, app: request?.app) { openedChat in
+            if openedChat, let followUp { AgentInputMonitor.shared.dismissFollowUp(session: followUp) }
+        }
     }
 
     private func button(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
@@ -701,7 +718,8 @@ private struct NotchAgentLiveCard: View {
                         ForEach(providers) { provider in
                             if provider == .claude {
                                 // Nothing running: open the chat used last.
-                                NotchAgentSessionRow(session: nil, request: nil, text: inputText) { idleRow(provider) }
+                                NotchAgentSessionRow(session: nil, request: nil, text: inputText,
+                                                     label: provider.displayName) { idleRow(provider) }
                             } else {
                                 idleRow(provider)
                             }
@@ -711,7 +729,8 @@ private struct NotchAgentLiveCard: View {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         VStack(alignment: .leading, spacing: 5) {
                             ForEach(quiet.prefix(2)) { request in
-                                NotchAgentSessionRow(session: request.session, request: request, text: inputText) {
+                                NotchAgentSessionRow(session: request.session, request: request, text: inputText,
+                                                     label: "\(request.project), \(inputText.tag(request.reason))") {
                                     quietRow(request, now: context.date)
                                 }
                             }
@@ -719,7 +738,11 @@ private struct NotchAgentLiveCard: View {
                                 let id = AgentInputSupport.sessionID(forLog: session.id)
                                 let request = waiting.first { $0.session == id }
                                 if session.provider == .claude {
-                                    NotchAgentSessionRow(session: id, request: request, text: inputText) {
+                                    NotchAgentSessionRow(session: id, request: request, text: inputText,
+                                                         label: [session.project.isEmpty ? session.provider.displayName : session.project,
+                                                                 request.map { inputText.tag($0.reason) }]
+                                                            .compactMap { $0 }.joined(separator: ", "),
+                                                         detail: tokensHelp(session)) {
                                         row(session, now: context.date, request: request)
                                     }
                                 } else {
@@ -763,8 +786,12 @@ private struct NotchAgentLiveCard: View {
                     .lineLimit(1)
             }
         }
-        .help(session.provider == .cursor ? session.provider.displayName : text.tokens(AgentFormat.tokens(session.tokens.total)) + " · "
-              + text.cached(AgentFormat.percent(session.tokens.cacheHitRate ?? 0)))
+        .help(tokensHelp(session))
+    }
+
+    private func tokensHelp(_ session: AgentLiveSession) -> String {
+        session.provider == .cursor ? session.provider.displayName : text.tokens(AgentFormat.tokens(session.tokens.total)) + " · "
+            + text.cached(AgentFormat.percent(session.tokens.cacheHitRate ?? 0))
     }
 
     private var inputText: AgentInputStrings { FeatureStrings.agentInput(l10n.language) }
