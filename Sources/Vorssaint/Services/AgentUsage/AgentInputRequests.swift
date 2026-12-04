@@ -91,6 +91,21 @@ enum AgentInputSupport {
         claudeChatEntry(forSession: session, folder: folder, fileManager: fileManager)?.file
     }
 
+    /// The title the Claude app shows for a session's chat, as in its
+    /// sidebar; nil when no chat there runs it or it has none yet.
+    static func claudeChatTitle(forSession session: String, folder: URL = claudeChatsFolder(),
+                                fileManager: FileManager = .default) -> String? {
+        claudeChatEntry(forSession: session, folder: folder, fileManager: fileManager)?.title
+    }
+
+    /// A chat's title on one line, or nil when it has none.
+    static func chatTitle(_ value: Any?) -> String? {
+        guard let text = value as? String else { return nil }
+        let line = text.components(separatedBy: .newlines).joined(separator: " ")
+            .trimmingCharacters(in: .whitespaces)
+        return line.isEmpty ? nil : String(line.prefix(120))
+    }
+
     /// Whether a chat's file is still there and not archived: the Claude app
     /// removes the file when the chat is deleted.
     static func chatIsOpen(_ file: URL) -> Bool {
@@ -100,7 +115,7 @@ enum AgentInputSupport {
     }
 
     private static func claudeChatEntry(forSession session: String, folder: URL,
-                                        fileManager: FileManager) -> (id: String, file: URL)? {
+                                        fileManager: FileManager) -> (id: String, file: URL, title: String?)? {
         guard isSessionID(session) else { return nil }
         let wanted = session.lowercased()
         let keys: Set<URLResourceKey> = [.contentModificationDateKey]
@@ -122,7 +137,7 @@ enum AgentInputSupport {
                   chat["isArchived"] as? Bool != true else { continue }
             let runs = [chat["cliSessionId"], chat["lastAssistantCliSessionId"]]
                 .compactMap { ($0 as? String)?.lowercased() }
-            if runs.contains(wanted) { return (id, file.url) }
+            if runs.contains(wanted) { return (id, file.url, chatTitle(chat["title"])) }
         }
         return nil
     }
@@ -165,7 +180,7 @@ enum AgentInputSupport {
                     guard ended >= since else { continue }
                     let cwd = chat["cwd"] as? String ?? ""
                     found.append(.init(session: session, project: (cwd as NSString).lastPathComponent, ended: ended,
-                                       chatFile: file))
+                                       chatFile: file, title: chatTitle(chat["title"])))
                 }
             }
         }
@@ -449,6 +464,8 @@ final class AgentRecentSessions: ObservableObject {
         /// The Claude app's file for the session's chat; nil when it ran
         /// elsewhere, as in a terminal.
         var chatFile: URL? = nil
+        /// The chat's title in the Claude app.
+        var title: String? = nil
     }
 
     /// How long a finished session stays listed.
@@ -456,6 +473,11 @@ final class AgentRecentSessions: ObservableObject {
     static let limit = 5
 
     @Published private(set) var finished: [Finished] = []
+    /// The Claude app's chat titles of the sessions working, waiting or
+    /// finished, by session, so the island names them as the app does.
+    @Published private(set) var titles: [String: String] = [:]
+    private var waitingSessions: Set<String> = []
+    private var waitingSubscription: AnyCancellable?
     private var running: [String: AgentLiveSession] = [:]
     private var subscription: AnyCancellable?
     private var sweep: Timer?
@@ -464,10 +486,16 @@ final class AgentRecentSessions: ObservableObject {
     /// so one that finished before this started watching still shows.
     init(snapshots: AnyPublisher<AgentUsageSnapshot, Never>,
          chats: ((Date) -> [Finished])? = nil, chatFile: ((String) -> URL?)? = nil,
-         chatIsOpen: @escaping (URL) -> Bool = AgentInputSupport.chatIsOpen) {
+         chatIsOpen: @escaping (URL) -> Bool = AgentInputSupport.chatIsOpen,
+         waiting: AnyPublisher<[String], Never>? = nil, title: ((String) -> String?)? = nil) {
         self.chats = chats
         self.chatFile = chatFile
         self.chatIsOpen = chatIsOpen
+        self.titleLookup = title
+        waitingSubscription = waiting?.receive(on: DispatchQueue.main).sink { [weak self] sessions in
+            self?.waitingSessions = Set(sessions)
+            self?.readTitles(onlyNew: true)
+        }
         subscription = snapshots.receive(on: DispatchQueue.main).sink { [weak self] in self?.update(live: $0.live) }
         // Finished sessions age out, and the app's chats are read again,
         // even while nothing else changes.
@@ -476,6 +504,8 @@ final class AgentRecentSessions: ObservableObject {
             self.update(live: Array(self.running.values))
             self.readChats()
             self.dropClosedChats()
+            // A new chat gets its title after its first turn.
+            self.readTitles(onlyNew: false)
         }
         readChats()
     }
@@ -483,6 +513,24 @@ final class AgentRecentSessions: ObservableObject {
     private let chats: ((Date) -> [Finished])?
     private let chatFile: ((String) -> URL?)?
     private let chatIsOpen: (URL) -> Bool
+    private let titleLookup: ((String) -> String?)?
+
+    /// Reads the titles of the sessions shown, or only of those not read yet.
+    func readTitles(onlyNew: Bool) {
+        guard let titleLookup else { return }
+        let shown = Set(running.keys).union(waitingSessions).union(finished.map(\.session))
+        let sessions = onlyNew ? shown.filter { titles[$0] == nil } : shown
+        guard !sessions.isEmpty else { return }
+        DispatchQueue.global(qos: .utility).async {
+            let found = sessions.map { ($0, titleLookup($0)) }
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                var next = self.titles.filter { shown.contains($0.key) }
+                for (session, title) in found { next[session] = title }
+                if next != self.titles { self.titles = next }
+            }
+        }
+    }
 
     /// Removes a session, as when its chat turns out to be gone.
     func forget(session: String) {
@@ -541,6 +589,7 @@ final class AgentRecentSessions: ObservableObject {
         }
         list = Array(list.sorted { $0.ended > $1.ended }.prefix(Self.limit))
         if list != finished { finished = list }
+        for done in found { if let title = done.title, titles[done.session] == nil { titles[done.session] = title } }
     }
 
     deinit { sweep?.invalidate() }
@@ -565,5 +614,6 @@ final class AgentRecentSessions: ObservableObject {
         list = Array(list.prefix(Self.limit))
         if list != finished { finished = list }
         findChats(for: ended)
+        readTitles(onlyNew: true)
     }
 }

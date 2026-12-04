@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vorssaint
 
+import Combine
 import SwiftUI
 
 /// The AI page: cards the person picked, paired across the strip.
@@ -809,7 +810,7 @@ private struct NotchAgentLiveCard: View {
             }
         case .finished(let done):
             NotchAgentSessionRow(session: done.session, request: nil, text: inputText,
-                                 label: "\(done.project), \(inputText.done)",
+                                 label: "\(finishedName(done)), \(inputText.done)",
                                  onOpen: { opened in
                                      // Its chat is gone: nothing left to go back to.
                                      if !opened { recent.forget(session: done.session) }
@@ -819,12 +820,22 @@ private struct NotchAgentLiveCard: View {
         }
     }
 
+    /// A Claude session goes by its chat's title in the Claude app, as in
+    /// its sidebar; others, and sessions run elsewhere, by their folder.
     private func name(_ session: AgentLiveSession) -> String {
-        session.project.isEmpty ? session.provider.displayName : session.project
+        if session.provider == .claude, let title = recent.titles[AgentInputSupport.sessionID(forLog: session.id)] {
+            return title
+        }
+        return session.project.isEmpty ? session.provider.displayName : session.project
     }
 
     private func requestName(_ request: AgentInputRequest) -> String {
-        request.project.isEmpty ? AgentProvider.claude.displayName : request.project
+        recent.titles[request.session] ?? (request.project.isEmpty ? AgentProvider.claude.displayName : request.project)
+    }
+
+    private func finishedName(_ done: AgentRecentSessions.Finished) -> String {
+        recent.titles[done.session] ?? done.title
+            ?? (done.project.isEmpty ? AgentProvider.claude.displayName : done.project)
     }
 
     /// A session that finished a moment ago, on one line: its name and when.
@@ -834,7 +845,7 @@ private struct NotchAgentLiveCard: View {
                 .font(.system(size: 8, weight: .bold))
                 .foregroundStyle(.secondary)
                 .frame(width: 9)
-            Text(done.project.isEmpty ? AgentProvider.claude.displayName : done.project)
+            Text(finishedName(done))
                 .font(.system(size: 11, weight: .semibold))
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -854,7 +865,7 @@ private struct NotchAgentLiveCard: View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 4) {
                 NotchAgentGlyph(provider: session.provider, size: 9)
-                Text(session.project.isEmpty ? session.provider.displayName : session.project)
+                Text(name(session))
                     .font(.system(size: 11, weight: .semibold))
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -913,7 +924,7 @@ private struct NotchAgentLiveCard: View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 4) {
                 NotchAgentInputGlyph(tint: request.tint, size: 9, animation: request.animation)
-                Text(request.project.isEmpty ? AgentProvider.claude.displayName : request.project)
+                Text(requestName(request))
                     .font(.system(size: 11, weight: .semibold))
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -1359,5 +1370,8 @@ extension AgentRecentSessions {
     /// Follows the sessions the usage service sees working.
     static let shared = AgentRecentSessions(snapshots: AgentUsageService.shared.$snapshot.eraseToAnyPublisher(),
                                             chats: { AgentInputSupport.recentClaudeChats(since: $0) },
-                                            chatFile: { AgentInputSupport.claudeChatFile(forSession: $0) })
+                                            chatFile: { AgentInputSupport.claudeChatFile(forSession: $0) },
+                                            waiting: AgentInputMonitor.shared.$requests.map { $0.map(\.session) }
+                                                .eraseToAnyPublisher(),
+                                            title: { AgentInputSupport.claudeChatTitle(forSession: $0) })
 }

@@ -181,7 +181,7 @@ enum AgentInputContract {
             try? FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-age)], ofItemAtPath: url.path)
         }
         chat("local_old", ["cliSessionId": cli, "lastActivityAt": 1], age: 500)
-        chat("local_new", ["lastAssistantCliSessionId": cli, "lastActivityAt": 5], age: 100)
+        chat("local_new", ["lastAssistantCliSessionId": cli, "lastActivityAt": 5, "title": "  Fix the\nisland  "], age: 100)
         chat("local_gone", ["cliSessionId": cli, "isArchived": true], age: 10)
         chat("local_bad id", ["cliSessionId": cli], age: 10)
         chat("local_other", ["cliSessionId": UUID().uuidString], age: 1)
@@ -205,11 +205,14 @@ enum AgentInputContract {
                         == .lastChat(AgentInputSupport.lastChatLink!),
                      "a click opens the session's chat, the app it runs in, or with no session the last chat")
         let freshCLI = UUID().uuidString.lowercased()
-        chat("local_fresh", ["cliSessionId": freshCLI, "cwd": "/Users/me/Projects/Fresh",
+        chat("local_fresh", ["cliSessionId": freshCLI, "cwd": "/Users/me/Projects/Fresh", "title": "Fresh chat",
                              "lastActivityAt": Int(Date().addingTimeInterval(-120).timeIntervalSince1970 * 1000)], age: 60)
         let seeded = AgentInputSupport.recentClaudeChats(since: Date().addingTimeInterval(-AgentRecentSessions.window),
                                                          folder: chats)
-        suite.expect(seeded.map(\.session) == [freshCLI] && seeded.first?.project == "Fresh",
+        suite.expect(seeded.map(\.session) == [freshCLI] && seeded.first?.project == "Fresh"
+                        && seeded.first?.title == "Fresh chat"
+                        && AgentInputSupport.claudeChatTitle(forSession: cli, folder: chats) == "Fix the island"
+                        && AgentInputSupport.chatTitle("   ") == nil,
                      "chats the Claude app ran in the last minutes are found, by their folder's name")
         let newFile = AgentInputSupport.claudeChatFile(forSession: cli, folder: chats)
         let openBefore = newFile.map(AgentInputSupport.chatIsOpen) == true
@@ -233,6 +236,15 @@ enum AgentInputContract {
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
         suite.expect(lookedUp.finished.map(\.session) == [cli] && lookedUp.finished.first?.chatFile != nil,
                      "a session that finishes stays listed only while it has a chat in the Claude app")
+        let waitingIDs = PassthroughSubject<[String], Never>()
+        let titled = AgentRecentSessions(snapshots: Empty().eraseToAnyPublisher(),
+                                         waiting: waitingIDs.eraseToAnyPublisher(),
+                                         title: { $0 == cli ? "Working chat" : $0 == freshCLI ? "Asking chat" : nil })
+        titled.update(live: [liveSession(cli)])
+        waitingIDs.send([freshCLI])
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        suite.expect(titled.titles == [cli: "Working chat", freshCLI: "Asking chat"],
+                     "working and waiting sessions are named by their chat's title in the Claude app")
 
         // Sessions that finish stay listed by name for a while
         let recent = AgentRecentSessions(snapshots: Empty().eraseToAnyPublisher())
