@@ -271,6 +271,19 @@ final class AgentInputMonitor: ObservableObject {
         }
     }
 
+    /// Clears a session's next-step question, as when the person has seen
+    /// it. The Claude app tells no hook when its box is dismissed, so this is
+    /// the only way it goes before the next prompt. Questions and
+    /// permissions are never dismissed: Claude is blocked on those.
+    func dismissFollowUp(session: String) {
+        guard AgentInputSupport.isSessionID(session) else { return }
+        let file = folder.appending(path: "\(session).choice.json")
+        queue.async { [weak self] in
+            try? FileManager.default.removeItem(at: file)
+            DispatchQueue.main.async { self?.reload(announce: false) }
+        }
+    }
+
     /// Brings forward the app the session runs in, the Claude app when the
     /// hook could not tell.
     static func bringForward(_ request: AgentInputRequest?) {

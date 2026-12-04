@@ -606,6 +606,63 @@ private struct NotchAgentSpendCard: View {
 
 // MARK: Now
 
+/// A session waiting for the person: a click brings its app forward, and a
+/// next-step question counts as seen. On hover, an arrow does the same and,
+/// for a next-step question only, a cross clears it without switching apps.
+private struct NotchAgentWaitingRow<Content: View>: View {
+    let request: AgentInputRequest
+    let text: AgentInputStrings
+    @ViewBuilder let content: () -> Content
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 4) {
+            content().frame(maxWidth: .infinity, alignment: .leading)
+            if hovering {
+                HStack(spacing: 3) {
+                    button("arrow.up.right", help: text.openInClaude, action: open)
+                    if request.reason == .choice {
+                        button("xmark", help: text.dismiss) {
+                            AgentInputMonitor.shared.dismissFollowUp(session: request.session)
+                        }
+                    }
+                }
+                .transition(.opacity)
+            }
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        .background(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(Color.white.opacity(hovering ? 0.08 : 0))
+        )
+        .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .padding(.horizontal, -6)
+        .padding(.vertical, -4)
+        .onTapGesture(perform: open)
+        .onHover { inside in withAnimation(.easeOut(duration: 0.12)) { hovering = inside } }
+        .help(text.openInClaude)
+    }
+
+    private func open() {
+        AgentInputMonitor.bringForward(request)
+        if request.reason == .choice { AgentInputMonitor.shared.dismissFollowUp(session: request.session) }
+    }
+
+    private func button(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 8.5, weight: .bold))
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(width: 18, height: 18)
+                .background(Circle().fill(Color.white.opacity(0.14)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+    }
+}
+
 private struct NotchAgentLiveCard: View {
     let snapshot: AgentUsageSnapshot
     let providers: [AgentProvider]
@@ -638,11 +695,22 @@ private struct NotchAgentLiveCard: View {
                 } else {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         VStack(alignment: .leading, spacing: 5) {
-                            ForEach(quiet.prefix(2)) { quietRow($0, now: context.date) }
+                            ForEach(quiet.prefix(2)) { request in
+                                NotchAgentWaitingRow(request: request, text: inputText) {
+                                    quietRow(request, now: context.date)
+                                }
+                            }
                             ForEach(live.prefix(max(0, 2 - quiet.count))) { session in
-                                row(session, now: context.date, request: waiting.first {
+                                let request = waiting.first {
                                     $0.session == AgentInputSupport.sessionID(forLog: session.id)
-                                })
+                                }
+                                if let request {
+                                    NotchAgentWaitingRow(request: request, text: inputText) {
+                                        row(session, now: context.date, request: request)
+                                    }
+                                } else {
+                                    row(session, now: context.date, request: nil)
+                                }
                             }
                         }
                     }

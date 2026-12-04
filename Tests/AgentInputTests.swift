@@ -144,6 +144,19 @@ enum AgentInputContract {
         monitor.start()
         settle()
         let beforeSwitch = monitor.requests.map(\.session)
+
+        // Dismissing clears only a next-step question
+        let choiceFile = folder.appending(path: "\(session).choice.json")
+        try? file(["session_id": session, "reason": "choice", "since": Date().timeIntervalSince1970])
+            .write(to: choiceFile)
+        monitor.dismissFollowUp(session: session)
+        monitor.dismissFollowUp(session: "../escape")
+        settle()
+        suite.expect(!FileManager.default.fileExists(atPath: choiceFile.path)
+                        && FileManager.default.fileExists(atPath: folder.appending(path: "\(session).\(call).json").path)
+                        && monitor.requests.map(\.session) == [session],
+                     "dismissing a next step removes only its file and keeps the session's question")
+
         watched = otherFolder
         monitor.use(folder: watched)
         let rightAfter = monitor.requests.isEmpty
@@ -167,7 +180,7 @@ enum AgentInputContract {
         for language in AppLanguage.allCases {
             let s = FeatureStrings.agentInput(language)
             let values = [s.needsYou, s.needYouFormat, s.noticeTitleFormat, s.question, s.permission, s.waitingFormat,
-                          s.nextStep, s.followUp, s.followUpTitle, s.followUpCaption]
+                          s.nextStep, s.followUp, s.followUpTitle, s.followUpCaption, s.openInClaude, s.dismiss]
             suite.expect(values.allSatisfy { !$0.isEmpty }
                             && s.needYouFormat.contains("%d") && s.noticeTitleFormat.contains("%@")
                             && s.waitingFormat.contains("%@"),
