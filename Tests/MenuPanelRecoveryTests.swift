@@ -177,6 +177,8 @@ enum MenuPanelRecoveryTests {
         func setSwitchingMetricAnchor(_ value: Bool) { switching = value }
         func setPopoverVisible(_ value: Bool) { popoverIsVisible = value }
         func clearMetricFocus() { activeMetric = nil }
+        var showing = true
+        func isShowing(_ metric: String) -> Bool { showing }
     }
     enum Needs { case none, network }
     final class SystemMonitor {
@@ -791,6 +793,23 @@ enum MenuPanelRecoveryTests {
             NSAnimationContext.finish()
             expect(!host.popover.isShown && MenuPanelFocus.shared.activeMetric == nil,
                    "the metric stays closed when the old fade finishes")
+        }
+        do {
+            // After the user moves to another tab, the same reading's click
+            // brings its tab back instead of closing the panel.
+            let host = setup(present: false)
+            notifyCloses(host)
+            host.showMetricPanel(for: MenuBarMetric(detailKind: "cpu"),
+                                 anchoredTo: host.statusController.button!,
+                                 anchorRect: host.statusController.button!.bounds)
+            MenuPanelFocus.shared.showing = false
+            host.showMetricPanel(for: MenuBarMetric(detailKind: "cpu"),
+                                 anchoredTo: host.statusController.button!,
+                                 anchorRect: host.statusController.button!.bounds)
+            MenuPanelFocus.shared.showing = true
+            expect(host.popover.isShown && host.scheduledReanchors == 1
+                   && MenuPanelFocus.shared.activeMetric == "cpu",
+                   "a reading's click after another tab shows it again instead of closing")
         }
         do {
             let host = setup(present: false)
