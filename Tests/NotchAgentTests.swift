@@ -3335,7 +3335,8 @@ enum NotchAgentTests {
         suite.expect(NotchAgentSupport.tiles(cards: [.limits, .resets, .spend], providers: [.copilot]) == [spend],
                      "a Copilot-only dashboard never offers unavailable limits or Codex account resets")
         let cursorCards = NotchAgentSupport.tiles(cards: NotchAgentCard.allCases, providers: [.cursor])
-        suite.expect(cursorCards.map(\.card) == [.live] && NotchAgentSupport.contentHeight([cursorCards]) == NotchAgentSupport.cardHeight
+        let nowHeight = max(NotchAgentSupport.cardHeight, NotchAgentSupport.nowCardHeight(rows: NotchAgentSupport.nowRows()))
+        suite.expect(cursorCards.map(\.card) == [.live] && NotchAgentSupport.contentHeight([cursorCards]) == nowHeight
                         && NotchAgentSupport.tiles(cards: [.spend, .projects], providers: [.cursor]).isEmpty,
                      "Cursor alone shows the Now card at its ordinary height and respects hiding it")
         var cursorHistory = AgentUsageSnapshot()
@@ -3355,7 +3356,7 @@ enum NotchAgentTests {
             let idle = NotchAgentSupport.tiles(cards: [.live, .spend], providers: providers)
             let live = NotchAgentSupport.tiles(cards: [.live, .spend], providers: providers, snapshot: AgentUsageSnapshot(live: [active]))
             suite.expect(NotchAgentSupport.contentHeight([idle]) >= 44 + 15 * CGFloat(count) + 5 * CGFloat(count - 1)
-                            && NotchAgentSupport.contentHeight([live]) == NotchAgentSupport.cardHeight,
+                            && NotchAgentSupport.contentHeight([live]) == nowHeight,
                          "the Now card fits all \(count) idle rows and returns to its regular height while working")
         }
         suite.expect(NotchAgentSupport.rows([limits, codex, spend, trend], width: 424) == [[limits, codex], [spend], [trend]]

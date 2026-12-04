@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vorssaint
 
+import Combine
 import Foundation
 
 enum AgentInputContract {
@@ -203,6 +204,32 @@ enum AgentInputContract {
                         && AgentInputSupport.openTarget(session: nil, app: nil, folder: chats)
                         == .lastChat(AgentInputSupport.lastChatLink!),
                      "a click opens the session's chat, the app it runs in, or with no session the last chat")
+
+        // Sessions that finish stay listed by name for a while
+        let recent = AgentRecentSessions(snapshots: Empty().eraseToAnyPublisher())
+        let first = UUID().uuidString.lowercased(), second = UUID().uuidString.lowercased()
+        func liveSession(_ id: String, _ provider: AgentProvider = .claude) -> AgentLiveSession {
+            AgentLiveSession(id: "/logs/\(id).jsonl", provider: provider, started: Date(), lastActivity: Date(),
+                             model: "", project: "P-\(id.prefix(4))", tokens: AgentTokens(), cost: 0)
+        }
+        let start = Date()
+        recent.update(live: [liveSession(first), liveSession(second), liveSession(UUID().uuidString, .codex),
+                             liveSession("\(first)#agent")], now: start)
+        let noneYet = recent.finished.isEmpty
+        recent.update(live: [liveSession(second)], now: start.addingTimeInterval(10))
+        let afterFirst = recent.finished.map(\.session)
+        recent.update(live: [], now: start.addingTimeInterval(20))
+        let afterBoth = recent.finished.map(\.session)
+        recent.update(live: [liveSession(first)], now: start.addingTimeInterval(30))
+        let resumed = recent.finished.map(\.session)
+        recent.update(live: [], now: start.addingTimeInterval(30 + AgentRecentSessions.window + 1))
+        suite.expect(noneYet && afterFirst == [first] && afterBoth == [second, first] && resumed == [second]
+                        && recent.finished.map(\.session) == [first],
+                     "finished Claude sessions list newest first, leave when working again and age out")
+        suite.expect(NotchAgentSupport.clampedNowRows(0) == 1 && NotchAgentSupport.clampedNowRows(9) == 5
+                        && NotchAgentSupport.height(of: [NotchAgentTile(card: .live, provider: nil, nowRows: 2)]) == 106
+                        && NotchAgentSupport.height(of: [NotchAgentTile(card: .live, provider: nil, nowRows: 4)]) == 170,
+                     "the Now card keeps room for the rows chosen in Settings")
 
         ClaudeHookSetupContract.run(suite)
         AgentDotAnimationContract.run(suite)

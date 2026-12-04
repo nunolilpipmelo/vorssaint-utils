@@ -62,6 +62,8 @@ struct NotchAgentTile: Identifiable, Equatable {
     var namesDefaultAccount = false
     /// When nothing is running, the Now card lists each visible provider.
     var idleProviderCount = 0
+    /// The rows the Now card keeps room for, as chosen in Settings.
+    var nowRows = 0
     var id: String { card.rawValue + (provider.map { "." + $0.rawValue } ?? "") + (accountID.map { "." + $0 } ?? "") }
 }
 
@@ -380,7 +382,8 @@ enum NotchAgentSupport {
                 ? [NotchAgentTile(card: .resets, provider: .codex, namesDefaultAccount: !codexAccounts.isEmpty)] : []
             case .live:
                 let working = snapshot.live.contains { providers.contains($0.provider) }
-                return [NotchAgentTile(card: .live, provider: nil, idleProviderCount: working ? 0 : providers.count)]
+                return [NotchAgentTile(card: .live, provider: nil, idleProviderCount: working ? 0 : providers.count,
+                                       nowRows: nowRows())]
             default: return [NotchAgentTile(card: card, provider: nil)]
             }
         }
@@ -411,10 +414,40 @@ enum NotchAgentSupport {
     static func height(of row: [NotchAgentTile]) -> CGFloat {
         if row.contains(where: \.card.fullWidth) { return chartHeight }
         let base = row.contains { $0.accountID != nil || $0.namesDefaultAccount } ? accountCardHeight : cardHeight
-        guard let count = row.first(where: { $0.idleProviderCount > 0 })?.idleProviderCount else { return base }
-        // Vertical padding, header and header gap take 44 points. Each idle
-        // mark needs 15 points, with a 5-point gap between providers.
-        return max(base, 44 + 15 * CGFloat(count) + 5 * CGFloat(count - 1))
+        // Vertical padding, header and header gap take 44 points.
+        var height = base
+        if let rows = row.first(where: { $0.nowRows > 0 })?.nowRows {
+            // The Now card keeps room for its rows whatever is running, so
+            // the island doesn't grow and shrink as sessions come and go.
+            height = max(height, nowCardHeight(rows: rows))
+        }
+        guard let count = row.first(where: { $0.idleProviderCount > 0 })?.idleProviderCount else { return height }
+        // Each idle mark needs 15 points, with a 5-point gap between providers.
+        return max(height, 44 + 15 * CGFloat(count) + 5 * CGFloat(count - 1))
+    }
+
+    // MARK: Now card rows
+
+    /// Every row is as tall as one with two lines, so a row never changes
+    /// height when what it says does.
+    static let nowRowHeight: CGFloat = 26
+    /// The hover highlight's room above and below a row's text.
+    static let nowRowInset: CGFloat = 2
+    static let nowRowSpacing: CGFloat = 2
+    static let defaultNowRows = 2
+    static let nowRowChoices = Array(1...5)
+
+    /// Padding, header and header gap, then the rows.
+    static func nowCardHeight(rows: Int) -> CGFloat {
+        44 + (nowRowHeight + 2 * nowRowInset) * CGFloat(rows) + nowRowSpacing * CGFloat(max(rows - 1, 0))
+    }
+
+    static func clampedNowRows(_ value: Int) -> Int {
+        min(max(value, nowRowChoices.first!), nowRowChoices.last!)
+    }
+
+    static func nowRows(defaults: UserDefaults = .standard) -> Int {
+        clampedNowRows(defaults.object(forKey: DefaultsKey.notchAgentsNowRows) as? Int ?? defaultNowRows)
     }
 
     /// An account card's line in place of its windows while it has none, or

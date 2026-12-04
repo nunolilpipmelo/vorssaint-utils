@@ -953,6 +953,7 @@ enum DefaultsKey {
     static let notchAgentsNeedsInput = "notchAgentsNeedsInput"
     static let notchAgentsNeedsInputAlert = "notchAgentsNeedsInputAlert"
     static let notchAgentsFollowUps = "notchAgentsFollowUps"
+    static let notchAgentsNowRows = "notchAgentsNowRows"
     // The working agents' mark: "classic" or a dot animation's id.
     static let notchAgentsAnimation = "notchAgentsAnimation"
     static let notchAgentsFinishMinimum = "notchAgentsFinishMinimum"
@@ -1569,6 +1570,7 @@ enum Defaults {
         DefaultsKey.notchAgentsNeedsInput: true,
         DefaultsKey.notchAgentsNeedsInputAlert: true,
         DefaultsKey.notchAgentsFollowUps: true,
+        DefaultsKey.notchAgentsNowRows: NotchAgentSupport.defaultNowRows,
         DefaultsKey.notchAgentsAnimation: AgentDotAnimation.classicID,
         DefaultsKey.notchAgentsFinishMinimum: NotchAgentSupport.defaultFinishMinimum,
         DefaultsKey.notchAgentsLimitAlert: true,

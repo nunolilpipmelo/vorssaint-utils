@@ -24,6 +24,7 @@ struct NotchAgentsSettingsControls: View {
     @AppStorage(DefaultsKey.notchAgentsNeedsInput) private var needsInput = true
     @AppStorage(DefaultsKey.notchAgentsNeedsInputAlert) private var needsInputAlert = true
     @AppStorage(DefaultsKey.notchAgentsFollowUps) private var followUps = true
+    @AppStorage(DefaultsKey.notchAgentsNowRows) private var nowRows = NotchAgentSupport.defaultNowRows
     @AppStorage(DefaultsKey.notchAgentsAnimation) private var animation = AgentDotAnimation.classicID
     @State private var hookStatus: ClaudeHookSetup.Status?
     @State private var hookFailed = false
@@ -92,6 +93,13 @@ struct NotchAgentsSettingsControls: View {
             SettingsMenuRow(symbol: "rectangle.topthird.inset.filled", title: text.limitFocus, selection: $limitFocus) {
                 ForEach(NotchAgentLimitFocus.allCases) { focus in
                     Text(text.limitFocus(focus)).tag(focus.rawValue)
+                }
+            }
+            if cardBinding(.live).wrappedValue {
+                SettingsMenuRow(symbol: NotchAgentCard.live.symbol, title: inputText.nowRows, selection: $nowRows) {
+                    ForEach(NotchAgentSupport.nowRowChoices, id: \.self) { count in
+                        Text(count.formatted(.number.locale(locale))).tag(count)
+                    }
                 }
             }
 

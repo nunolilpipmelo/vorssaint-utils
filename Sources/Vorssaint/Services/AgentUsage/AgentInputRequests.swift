@@ -389,3 +389,52 @@ final class AgentInputMonitor: ObservableObject {
         }
     }
 }
+
+/// Claude sessions that finished a moment ago, so the island's Now card can
+/// keep them by name for a while and a click can still open their chat.
+final class AgentRecentSessions: ObservableObject {
+    struct Finished: Equatable {
+        let session: String
+        let project: String
+        let ended: Date
+    }
+
+    /// How long a finished session stays listed.
+    static let window: TimeInterval = 15 * 60
+    static let limit = 5
+
+    @Published private(set) var finished: [Finished] = []
+    private var running: [String: AgentLiveSession] = [:]
+    private var subscription: AnyCancellable?
+    private var sweep: Timer?
+
+    init(snapshots: AnyPublisher<AgentUsageSnapshot, Never>) {
+        subscription = snapshots.receive(on: DispatchQueue.main).sink { [weak self] in self?.update(live: $0.live) }
+        // Finished sessions age out even while nothing else changes.
+        sweep = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            self.update(live: Array(self.running.values))
+        }
+    }
+
+    deinit { sweep?.invalidate() }
+
+    /// Sessions that were working and no longer are move to the finished
+    /// list, newest first; one working again leaves it.
+    func update(live: [AgentLiveSession], now: Date = Date()) {
+        let current = live.filter { $0.provider == .claude && !$0.id.contains("#") }
+        var byID: [String: AgentLiveSession] = [:]
+        for session in current {
+            let id = AgentInputSupport.sessionID(forLog: session.id)
+            if AgentInputSupport.isSessionID(id) { byID[id] = session }
+        }
+        var list = finished.filter { byID[$0.session] == nil && now.timeIntervalSince($0.ended) < Self.window }
+        for (id, session) in running where byID[id] == nil {
+            list.removeAll { $0.session == id }
+            list.insert(Finished(session: id, project: session.project, ended: now), at: 0)
+        }
+        running = byID
+        list = Array(list.prefix(Self.limit))
+        if list != finished { finished = list }
+    }
+}

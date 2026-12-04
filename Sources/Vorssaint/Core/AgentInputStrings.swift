@@ -37,6 +37,10 @@ struct AgentInputStrings {
     let followUpCaption: String
     let openInClaude: String
     let dismiss: String
+    /// A session that finished a moment ago, in the island's Now card.
+    let done: String
+    /// The setting for how many rows the island's Now card shows.
+    let nowRows: String
 
     /// "Needs you" for one waiting session, "2 need you" for more.
     func waiting(count: Int) -> String {
@@ -129,7 +133,9 @@ private extension AgentInputStrings {
         followUpTitle: "Include follow-up questions",
         followUpCaption: "A white question mark and \"Next step\" when a turn in the Claude app ends on a question in its next-step box.",
         openInClaude: "Open in Claude",
-        dismiss: "Dismiss"
+        dismiss: "Dismiss",
+        done: "Done",
+        nowRows: "Rows in Now"
     )
 
     static let ptBR = AgentInputStrings(
@@ -163,7 +169,9 @@ private extension AgentInputStrings {
         followUpTitle: "Incluir perguntas de acompanhamento",
         followUpCaption: "Um ponto de interrogação branco e “Próximo passo” quando o Claude termina uma resposta no app com uma pergunta na caixa de próximo passo.",
         openInClaude: "Abrir no Claude",
-        dismiss: "Dispensar"
+        dismiss: "Dispensar",
+        done: "Done",
+        nowRows: "Rows in Now"
     )
 
     static let tr = AgentInputStrings(
@@ -196,8 +204,10 @@ private extension AgentInputStrings {
         followUp: "Takip",
         followUpTitle: "Takip sorularını dahil et",
         followUpCaption: "Claude uygulamasında bir yanıt, sonraki adım kutusunda bir soruyla bittiğinde beyaz bir soru işareti ve “Sonraki adım”.",
-        openInClaude: "Claude'da aç",
-        dismiss: "Kapat"
+        openInClaude: "Claude’da aç",
+        dismiss: "Kapat",
+        done: "Done",
+        nowRows: "Rows in Now"
     )
 
     static let ru = AgentInputStrings(
@@ -231,7 +241,9 @@ private extension AgentInputStrings {
         followUpTitle: "Показывать уточняющие вопросы",
         followUpCaption: "Белый вопросительный знак и «Следующий шаг», когда ответ Claude в приложении заканчивается вопросом в блоке следующего шага.",
         openInClaude: "Открыть в Claude",
-        dismiss: "Скрыть"
+        dismiss: "Скрыть",
+        done: "Done",
+        nowRows: "Rows in Now"
     )
 
     static let es = AgentInputStrings(
@@ -265,7 +277,9 @@ private extension AgentInputStrings {
         followUpTitle: "Incluir preguntas de seguimiento",
         followUpCaption: "Un signo de interrogación blanco y «Siguiente paso» cuando una respuesta de Claude en la app termina con una pregunta en el cuadro de siguiente paso.",
         openInClaude: "Abrir en Claude",
-        dismiss: "Descartar"
+        dismiss: "Descartar",
+        done: "Done",
+        nowRows: "Rows in Now"
     )
 
     static let sk = AgentInputStrings(
@@ -299,7 +313,9 @@ private extension AgentInputStrings {
         followUpTitle: "Zahrnúť doplňujúce otázky",
         followUpCaption: "Biely otáznik a „Ďalší krok“, keď odpoveď Claude v aplikácii skončí otázkou v poli ďalšieho kroku.",
         openInClaude: "Otvoriť v Claude",
-        dismiss: "Zavrieť"
+        dismiss: "Zavrieť",
+        done: "Done",
+        nowRows: "Rows in Now"
     )
 
     static let de = AgentInputStrings(
@@ -333,7 +349,9 @@ private extension AgentInputStrings {
         followUpTitle: "Rückfragen einbeziehen",
         followUpCaption: "Ein weißes Fragezeichen und „Nächster Schritt“, wenn eine Antwort von Claude in der App mit einer Frage im Feld für den nächsten Schritt endet.",
         openInClaude: "In Claude öffnen",
-        dismiss: "Ausblenden"
+        dismiss: "Ausblenden",
+        done: "Done",
+        nowRows: "Rows in Now"
     )
 
     static let fr = AgentInputStrings(
@@ -367,7 +385,9 @@ private extension AgentInputStrings {
         followUpTitle: "Inclure les questions de suivi",
         followUpCaption: "Un point d’interrogation blanc et «\u{00A0}Étape suivante\u{00A0}» quand une réponse de Claude dans l’app se termine par une question dans l’encadré de l’étape suivante.",
         openInClaude: "Ouvrir dans Claude",
-        dismiss: "Ignorer"
+        dismiss: "Ignorer",
+        done: "Done",
+        nowRows: "Rows in Now"
     )
 
     static let it = AgentInputStrings(
@@ -401,7 +421,9 @@ private extension AgentInputStrings {
         followUpTitle: "Includi le domande di seguito",
         followUpCaption: "Un punto interrogativo bianco e «Prossimo passo» quando una risposta di Claude nell’app termina con una domanda nel riquadro del prossimo passo.",
         openInClaude: "Apri in Claude",
-        dismiss: "Ignora"
+        dismiss: "Ignora",
+        done: "Done",
+        nowRows: "Rows in Now"
     )
 
     static let ja = AgentInputStrings(
@@ -435,7 +457,9 @@ private extension AgentInputStrings {
         followUpTitle: "フォローアップの質問も含める",
         followUpCaption: "Claudeアプリの応答が次のステップ欄の質問で終わったとき、白い疑問符と「次のステップ」を表示します。",
         openInClaude: "Claudeで開く",
-        dismiss: "閉じる"
+        dismiss: "閉じる",
+        done: "Done",
+        nowRows: "Rows in Now"
     )
 
     static let ko = AgentInputStrings(
@@ -469,7 +493,9 @@ private extension AgentInputStrings {
         followUpTitle: "후속 질문 포함",
         followUpCaption: "Claude 앱의 응답이 다음 단계 상자의 질문으로 끝나면 흰색 물음표와 “다음 단계”를 표시합니다.",
         openInClaude: "Claude에서 열기",
-        dismiss: "닫기"
+        dismiss: "닫기",
+        done: "Done",
+        nowRows: "Rows in Now"
     )
 
     static let uk = AgentInputStrings(
@@ -503,7 +529,9 @@ private extension AgentInputStrings {
         followUpTitle: "Показувати уточнювальні запитання",
         followUpCaption: "Білий знак питання і «Наступний крок», коли відповідь Claude у застосунку закінчується запитанням у блоці наступного кроку.",
         openInClaude: "Відкрити в Claude",
-        dismiss: "Сховати"
+        dismiss: "Сховати",
+        done: "Done",
+        nowRows: "Rows in Now"
     )
 
     static let zhHans = AgentInputStrings(
@@ -537,7 +565,9 @@ private extension AgentInputStrings {
         followUpTitle: "包括后续问题",
         followUpCaption: "Claude 应用中的回复以“下一步”框中的问题结尾时，显示白色问号和“下一步”。",
         openInClaude: "在 Claude 中打开",
-        dismiss: "忽略"
+        dismiss: "忽略",
+        done: "Done",
+        nowRows: "Rows in Now"
     )
 
     static let zhHK = AgentInputStrings(
@@ -571,7 +601,9 @@ private extension AgentInputStrings {
         followUpTitle: "包括跟進問題",
         followUpCaption: "Claude App 中的回覆以「下一步」框中的問題結尾時，顯示白色問號和「下一步」。",
         openInClaude: "在 Claude 中開啟",
-        dismiss: "忽略"
+        dismiss: "忽略",
+        done: "Done",
+        nowRows: "Rows in Now"
     )
 
     static let zhTW = AgentInputStrings(
@@ -605,6 +637,8 @@ private extension AgentInputStrings {
         followUpTitle: "包括後續問題",
         followUpCaption: "Claude App 中的回覆以「下一步」框中的問題結尾時，顯示白色問號和「下一步」。",
         openInClaude: "在 Claude 中開啟",
-        dismiss: "忽略"
+        dismiss: "忽略",
+        done: "Done",
+        nowRows: "Rows in Now"
     )
 }
