@@ -70,13 +70,20 @@ enum AgentInputSupport {
         return nil
     }
 
-    /// Removes notes of sessions gone for a week. A session that ends
-    /// normally removes its own; this catches the ones that were killed.
+    /// Removes notes of sessions not seen for a week. Only the hook's own
+    /// files in the folder itself: a session note or a leftover temp file,
+    /// never a link, a folder or anything else found there.
     static func pruneHostApps(folder: URL = appsFolder(), now: Date = Date(),
                               fileManager: FileManager = .default) {
-        let keys: Set<URLResourceKey> = [.contentModificationDateKey]
+        guard (try? folder.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink != true else { return }
+        let keys: Set<URLResourceKey> = [.contentModificationDateKey, .isRegularFileKey, .isSymbolicLinkKey]
         for url in (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys))) ?? [] {
-            guard let modified = (try? url.resourceValues(forKeys: keys))?.contentModificationDate,
+            let name = url.lastPathComponent
+            let tempSession = name.hasPrefix(".") ? name.dropFirst().split(separator: ".").first.map(String.init) : nil
+            guard isSessionID(tempSession ?? name),
+                  let values = try? url.resourceValues(forKeys: keys),
+                  values.isSymbolicLink != true, values.isRegularFile == true,
+                  let modified = values.contentModificationDate,
                   now.timeIntervalSince(modified) >= hostAppKeptFor else { continue }
             try? fileManager.removeItem(at: url)
         }

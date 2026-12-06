@@ -333,9 +333,10 @@ enum ClaudeHookSetup {
         ;;
       reset)
         rm -f "$DIR/$SESSION".*.json "$PENDING"
-        if [ "$(field hook_event_name)" = "SessionEnd" ]; then
-          rm -f "$APPS/$SESSION"
-        elif [[ "${__CFBundleIdentifier:-}" =~ ^[A-Za-z0-9.-]{1,155}$ ]]; then
+        # Also at a session's end: a host such as an editor may end it after
+        # every turn, and its row still opens that app. Vorssaint prunes notes
+        # a week old.
+        if [[ "${__CFBundleIdentifier:-}" =~ ^[A-Za-z0-9.-]{1,155}$ ]]; then
           mkdir -p "$APPS" \
             && printf '%s\n' "$__CFBundleIdentifier" > "$APPS/.$SESSION.$$" \
             && mv -f "$APPS/.$SESSION.$$" "$APPS/$SESSION"
