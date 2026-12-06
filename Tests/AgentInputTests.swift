@@ -591,7 +591,7 @@ enum ClaudeHookSetupContract {
         let precious = elsewhere.appending(path: other)
         try? "com.apple.Terminal".write(to: precious, atomically: true, encoding: .utf8)
         try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 0)], ofItemAtPath: precious.path)
-        let linkedApps = home.appending(path: "linked-apps")
+        let linkedApps = home.appending(path: "linked-apps", directoryHint: .isDirectory)
         try? FileManager.default.createSymbolicLink(at: linkedApps, withDestinationURL: elsewhere)
         AgentInputSupport.pruneHostApps(folder: linkedApps, now: Date())
         AgentInputSupport.pruneHostApps(folder: apps, now: oldNote)
@@ -601,7 +601,7 @@ enum ClaudeHookSetupContract {
                         && FileManager.default.fileExists(atPath: stranger.path)
                         && FileManager.default.fileExists(atPath: precious.path),
                      "a session's end keeps its note for its row, a week-old note is pruned, and pruning leaves other files and linked folders alone")
-        try? FileManager.default.removeItem(at: stranger)
+        for leftover in [stranger, linkedApps, elsewhere] { try? FileManager.default.removeItem(at: leftover) }
         hook("reset", #"{"session_id":"\#(session)","hook_event_name":"UserPromptSubmit"}"#, app: "com.stacki.editor")
 
         hook("set", make)

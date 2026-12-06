@@ -75,7 +75,9 @@ enum AgentInputSupport {
     /// never a link, a folder or anything else found there.
     static func pruneHostApps(folder: URL = appsFolder(), now: Date = Date(),
                               fileManager: FileManager = .default) {
-        guard (try? folder.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink != true else { return }
+        // lstat on the plain path: a folder URL ends in "/", which follows a link.
+        var info = stat()
+        guard lstat(folder.path, &info) == 0, info.st_mode & S_IFMT == S_IFDIR else { return }
         let keys: Set<URLResourceKey> = [.contentModificationDateKey, .isRegularFileKey, .isSymbolicLinkKey]
         for url in (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys))) ?? [] {
             let name = url.lastPathComponent
