@@ -239,6 +239,7 @@ enum ClaudeHookSetup {
             for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] {
                 try? FileManager.default.removeItem(at: folder.appending(path: name))
             }
+            try? FileManager.default.removeItem(at: AgentInputSupport.appsFolder(home: home, profile: profile))
         } catch {
             throw Failure.writeFailed
         }
@@ -287,6 +288,9 @@ enum ClaudeHookSetup {
     # The waits sit beside this script, in the Claude profile it was set up in,
     # one file per waiting call: <session>.<call>.json.
     DIR="$(cd "$(dirname "$0")" && pwd)/needs-input"
+    # The app each session runs in, one line per file named after the session,
+    # so a click on the session opens that app. Kept apart from the waits.
+    APPS="$(cd "$(dirname "$0")" && pwd)/apps"
     INPUT=$(cat)
     field() { printf '%s' "$INPUT" | /usr/bin/plutil -extract "$1" raw -o - - 2>/dev/null; }
     # A call is named by a hash of its tool call id, or, for a permission
@@ -329,6 +333,14 @@ enum ClaudeHookSetup {
         ;;
       reset)
         rm -f "$DIR/$SESSION".*.json "$PENDING"
+        if [ "$(field hook_event_name)" = "SessionEnd" ]; then
+          rm -f "$APPS/$SESSION"
+        elif [[ "${__CFBundleIdentifier:-}" =~ ^[A-Za-z0-9.-]{1,155}$ ]]; then
+          mkdir -p "$APPS" \
+            && printf '%s\n' "$__CFBundleIdentifier" > "$APPS/.$SESSION.$$" \
+            && mv -f "$APPS/.$SESSION.$$" "$APPS/$SESSION"
+          rm -f "$APPS/.$SESSION.$$"
+        fi
         ;;
       choice)
         # Only a box that asks something; a plain summary is not a wait.
