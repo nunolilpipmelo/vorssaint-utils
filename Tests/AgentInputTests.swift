@@ -392,13 +392,13 @@ enum ClaudeHookSetupContract {
                      "an out-of-date script that the settings still run is rewritten, and settings.json is left alone")
 
         // The script itself, as Claude Code runs it
-        func hook(_ action: String, _ json: String) {
+        func hook(_ action: String, _ json: String, app: String = "com.anthropic.claudefordesktop") {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: scriptPath)
             process.arguments = [action]
             var environment = ProcessInfo.processInfo.environment
             environment["HOME"] = home.path
-            environment["__CFBundleIdentifier"] = "com.anthropic.claudefordesktop"
+            environment["__CFBundleIdentifier"] = app
             process.environment = environment
             let input = Pipe()
             process.standardInput = input
@@ -563,13 +563,38 @@ enum ClaudeHookSetupContract {
         hook("done", askDone)
         suite.expect(oneFile && !waiting(), "a question's permission prompt adds no second wait, so answering ends it")
 
+        // The app a session runs in, noted at each prompt for a click on it
+        let apps = AgentInputSupport.appsFolder(home: home, profile: standard)
+        hook("reset", #"{"session_id":"\#(session)","hook_event_name":"UserPromptSubmit"}"#, app: "com.stacki.editor")
+        let noted = AgentInputSupport.hostApp(forSession: session, folder: apps)
+        let wasWaiting = waiting()
+        hook("reset", #"{"session_id":"\#(session)","hook_event_name":"UserPromptSubmit"}"#, app: "bad id; rm -rf")
+        let keptOnBadID = AgentInputSupport.hostApp(forSession: session, folder: apps)
+        suite.expect(noted == "com.stacki.editor" && keptOnBadID == "com.stacki.editor" && !wasWaiting
+                        && AgentInputSupport.openTarget(session: session, app: noted) == .app("com.stacki.editor")
+                        && (try? FileManager.default.contentsOfDirectory(atPath: apps.path))?.count == 1,
+                     "a prompt notes the app its session runs in, apart from the waits, and ignores a malformed app id")
+        let oldNote = Date().addingTimeInterval(AgentInputSupport.hostAppKeptFor + 60)
+        let other = "1f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"
+        hook("reset", #"{"session_id":"\#(other)","hook_event_name":"UserPromptSubmit"}"#, app: "com.apple.Terminal")
+        suite.expect(AgentInputSupport.hostApp(forSession: other, folder: apps, now: oldNote) == nil
+                        && AgentInputSupport.hostApp(forSession: "not-a-session", folder: apps) == nil,
+                     "a week-old note or a malformed session names no app")
+        hook("reset", #"{"session_id":"\#(other)","hook_event_name":"SessionEnd"}"#, app: "com.apple.Terminal")
+        AgentInputSupport.pruneHostApps(folder: apps, now: oldNote)
+        suite.expect(AgentInputSupport.hostApp(forSession: other, folder: apps) == nil
+                        && AgentInputSupport.hostApp(forSession: session, folder: apps) == nil,
+                     "a session's end removes its note, and a week-old note is pruned")
+        hook("reset", #"{"session_id":"\#(session)","hook_event_name":"UserPromptSubmit"}"#, app: "com.stacki.editor")
+
         hook("set", make)
         let disconnected = (try? ClaudeHookSetup.disconnect(home: home, profile: standard)) != nil
         let after = ClaudeHookSetup.readSettings(at: settingsURL) ?? [:]
         suite.expect(disconnected && ClaudeHookSetup.status(home: home, profile: standard) == .notConnected && same(after, theirs)
                         && !FileManager.default.fileExists(atPath: scriptPath)
-                        && (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.isEmpty == true,
-                     "Remove restores the settings, removes the script and empties the waits folder it keeps")
+                        && (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.isEmpty == true
+                        && !FileManager.default.fileExists(atPath: apps.path),
+                     "Remove restores the settings, removes the script and the app notes, and empties the waits folder it keeps")
         try? FileManager.default.createDirectory(at: URL(fileURLWithPath: scriptPath).deletingLastPathComponent(),
                                                  withIntermediateDirectories: true)
         try? "# older\n".write(toFile: scriptPath, atomically: true, encoding: .utf8)

@@ -42,6 +42,46 @@ enum AgentInputSupport {
             .appending(path: "needs-input", directoryHint: .isDirectory)
     }
 
+    /// Where the hook notes the app each session runs in: one small file per
+    /// session, named after it, holding that app's bundle id. Beside the
+    /// waits, not among them, so nothing here ever counts as a wait.
+    static func appsFolder(home: URL = FileManager.default.homeDirectoryForCurrentUser,
+                           profile: ClaudeAccountProfile = .selected()) -> URL {
+        ClaudeHookSetup.vorssaintFolder(home: home, profile: profile)
+            .appending(path: "apps", directoryHint: .isDirectory)
+    }
+
+    /// A note older than this belongs to a session long gone.
+    static let hostAppKeptFor: TimeInterval = 7 * 24 * 3600
+
+    /// The app a session runs in, as its hook saw it at the last prompt:
+    /// Stacki, a terminal, the Claude app. Nil when it never said.
+    static func hostApp(forSession session: String, folder: URL = appsFolder(), now: Date = Date()) -> String? {
+        guard isSessionID(session) else { return nil }
+        for name in Set([session, session.lowercased()]) {
+            let url = folder.appending(path: name)
+            guard let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate,
+                  now.timeIntervalSince(modified) < hostAppKeptFor,
+                  let data = boundedContents(of: url, limit: 256),
+                  let id = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  id.range(of: #"^[A-Za-z0-9.-]{1,155}$"#, options: .regularExpression) != nil else { continue }
+            return id
+        }
+        return nil
+    }
+
+    /// Removes notes of sessions gone for a week. A session that ends
+    /// normally removes its own; this catches the ones that were killed.
+    static func pruneHostApps(folder: URL = appsFolder(), now: Date = Date(),
+                              fileManager: FileManager = .default) {
+        let keys: Set<URLResourceKey> = [.contentModificationDateKey]
+        for url in (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys))) ?? [] {
+            guard let modified = (try? url.resourceValues(forKeys: keys))?.contentModificationDate,
+                  now.timeIntervalSince(modified) >= hostAppKeptFor else { continue }
+            try? fileManager.removeItem(at: url)
+        }
+    }
+
     /// A request left behind, as by a session that was killed mid-question,
     /// stops counting after this long.
     static let staleAfter: TimeInterval = 6 * 3600
@@ -394,6 +434,7 @@ final class AgentInputMonitor: ObservableObject {
         queue.async { [weak self] in
             let (current, stale) = AgentInputSupport.read(folder: folder, now: Date())
             for url in stale { AgentInputSupport.removeIfStale(url, now: Date()) }
+            self?.pruneHostAppsHourly(beside: folder)
             DispatchQueue.main.async {
                 guard let self, self.generation == generation, self.isRunning else { return }
                 let arrivals = announce ? AgentInputSupport.arrivals(current, after: self.requests) : []
@@ -401,6 +442,16 @@ final class AgentInputMonitor: ObservableObject {
                 for request in arrivals { self.arrived.send(request) }
             }
         }
+    }
+
+    /// Read and written on `queue` only.
+    private var lastHostAppPrune = Date.distantPast
+
+    private func pruneHostAppsHourly(beside folder: URL) {
+        guard Date().timeIntervalSince(lastHostAppPrune) >= 3600 else { return }
+        lastHostAppPrune = Date()
+        AgentInputSupport.pruneHostApps(folder: folder.deletingLastPathComponent()
+            .appending(path: "apps", directoryHint: .isDirectory))
     }
 
     /// Clears a session's next-step question, as when the person has seen
@@ -436,6 +487,9 @@ final class AgentInputMonitor: ObservableObject {
     /// chat opened.
     static func openChat(session: String?, app: String?, openedChat: ((Bool) -> Void)? = nil) {
         DispatchQueue.global(qos: .userInitiated).async {
+            // A working or finished session has no wait to say where it runs;
+            // its hook noted the app at the last prompt.
+            let app = app ?? session.flatMap { AgentInputSupport.hostApp(forSession: $0) }
             let target = AgentInputSupport.openTarget(session: session, app: app)
             DispatchQueue.main.async {
                 switch target {
