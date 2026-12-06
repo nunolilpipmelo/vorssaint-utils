@@ -581,10 +581,27 @@ enum ClaudeHookSetupContract {
                         && AgentInputSupport.hostApp(forSession: "not-a-session", folder: apps) == nil,
                      "a week-old note or a malformed session names no app")
         hook("reset", #"{"session_id":"\#(other)","hook_event_name":"SessionEnd"}"#, app: "com.apple.Terminal")
+        let keptAtEnd = AgentInputSupport.hostApp(forSession: other, folder: apps)
+        // Pruning removes only the hook's own week-old files, never a stranger's.
+        let stranger = apps.appending(path: "notes.txt")
+        try? "keep".write(to: stranger, atomically: true, encoding: .utf8)
+        try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 0)], ofItemAtPath: stranger.path)
+        let elsewhere = home.appending(path: "elsewhere", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
+        let precious = elsewhere.appending(path: other)
+        try? "com.apple.Terminal".write(to: precious, atomically: true, encoding: .utf8)
+        try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 0)], ofItemAtPath: precious.path)
+        let linkedApps = home.appending(path: "linked-apps")
+        try? FileManager.default.createSymbolicLink(at: linkedApps, withDestinationURL: elsewhere)
+        AgentInputSupport.pruneHostApps(folder: linkedApps, now: Date())
         AgentInputSupport.pruneHostApps(folder: apps, now: oldNote)
-        suite.expect(AgentInputSupport.hostApp(forSession: other, folder: apps) == nil
-                        && AgentInputSupport.hostApp(forSession: session, folder: apps) == nil,
-                     "a session's end removes its note, and a week-old note is pruned")
+        suite.expect(keptAtEnd == "com.apple.Terminal"
+                        && AgentInputSupport.hostApp(forSession: other, folder: apps) == nil
+                        && AgentInputSupport.hostApp(forSession: session, folder: apps) == nil
+                        && FileManager.default.fileExists(atPath: stranger.path)
+                        && FileManager.default.fileExists(atPath: precious.path),
+                     "a session's end keeps its note for its row, a week-old note is pruned, and pruning leaves other files and linked folders alone")
+        try? FileManager.default.removeItem(at: stranger)
         hook("reset", #"{"session_id":"\#(session)","hook_event_name":"UserPromptSubmit"}"#, app: "com.stacki.editor")
 
         hook("set", make)
