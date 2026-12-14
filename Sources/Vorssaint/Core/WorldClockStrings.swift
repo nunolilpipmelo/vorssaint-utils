@@ -56,6 +56,9 @@ extension FeatureStrings {
         case .zhHans: return .zhHans
         case .zhHK: return .zhHK
         case .zhTW: return .zhTW
+        case .nl: return .nl
+        case .cs: return .cs
+        case .ca: return .ca
         }
     }
 }
@@ -584,5 +587,110 @@ private extension WorldClockFeatureStrings {
         larger: "放大",
         fixedOffset: "固定時差",
         noDaylightSaving: "無日光節約時間"
+    )
+
+    static let nl = WorldClockFeatureStrings(
+        title: "Wereldklok",
+        hubDescription: "Toon andere tijdzones in de menubalk en kijk vooruit over al die zones",
+        panelDescription: "Je tijdzones en een tijdlijn om vooruit te kijken",
+        local: "Lokaal",
+        now: "Nu",
+        addPlaceholder: "Voeg een stad of UTC-verschil toe…",
+        noMatches: "Geen passende tijdzone",
+        today: "Vandaag",
+        tomorrow: "Morgen",
+        yesterday: "Gisteren",
+        showInMenuBar: "Toon in menubalk",
+        hideFromMenuBar: "Verwijder uit menubalk",
+        menuBarLimit: "Tot vier tijdzones",
+        remove: "Verwijder",
+        showLabels: "Toon stadslabels",
+        timelineHelp: "Sleep de tijdlijn om een ander tijdstip in elke stad te zien",
+        reverseDrag: "Keer sleeprichting om",
+        labelHelp: "Je label voor deze stad: tekst, een emoji of beide",
+        workingHours: "Werkuren",
+        workingHoursTo: "tot",
+        dayBarsHeading: "Dagbalken",
+        menuBarHeading: "Menubalk",
+        loneSide: "Kant van een losse klok",
+        lonePosition: "Positie van een losse klok",
+        left: "Links",
+        right: "Rechts",
+        top: "Boven",
+        middle: "Midden",
+        bottom: "Onder",
+        larger: "Groter",
+        fixedOffset: "Vast verschil",
+        noDaylightSaving: "geen zomertijd"
+    )
+
+    static let cs = WorldClockFeatureStrings(
+        title: "Světový čas",
+        hubDescription: "Zobrazte další časová pásma na řádku nabídek a dívejte se dopředu napříč nimi",
+        panelDescription: "Vaše časová pásma a časová osa pro pohled dopředu",
+        local: "Místní",
+        now: "Teď",
+        addPlaceholder: "Přidat město nebo posun UTC…",
+        noMatches: "Žádné odpovídající časové pásmo",
+        today: "Dnes",
+        tomorrow: "Zítra",
+        yesterday: "Včera",
+        showInMenuBar: "Zobrazit na řádku nabídek",
+        hideFromMenuBar: "Odstranit z řádku nabídek",
+        menuBarLimit: "Až čtyři časová pásma",
+        remove: "Odstranit",
+        showLabels: "Zobrazit popisky měst",
+        timelineHelp: "Přetažením časové osy uvidíte jiný čas v každém městě",
+        reverseDrag: "Obrátit směr přetažení",
+        labelHelp: "Váš popisek pro toto město: text, emoji nebo obojí",
+        workingHours: "Pracovní doba",
+        workingHoursTo: "až",
+        dayBarsHeading: "Pruhy dne",
+        menuBarHeading: "Řádek nabídek",
+        loneSide: "Strana jediných hodin",
+        lonePosition: "Poloha jediných hodin",
+        left: "Vlevo",
+        right: "Vpravo",
+        top: "Nahoře",
+        middle: "Uprostřed",
+        bottom: "Dole",
+        larger: "Větší",
+        fixedOffset: "Pevný posun",
+        noDaylightSaving: "bez letního času"
+    )
+
+    static let ca = WorldClockFeatureStrings(
+        title: "Rellotge mundial",
+        hubDescription: "Mostra altres fusos horaris a la barra de menús i mira endavant en tots",
+        panelDescription: "Els teus fusos horaris i una línia de temps per mirar endavant",
+        local: "Local",
+        now: "Ara",
+        addPlaceholder: "Afegeix una ciutat o una diferència UTC…",
+        noMatches: "Cap fus horari coincident",
+        today: "Avui",
+        tomorrow: "Demà",
+        yesterday: "Ahir",
+        showInMenuBar: "Mostra a la barra de menús",
+        hideFromMenuBar: "Treu de la barra de menús",
+        menuBarLimit: "Fins a quatre fusos horaris",
+        remove: "Elimina",
+        showLabels: "Mostra les etiquetes de les ciutats",
+        timelineHelp: "Arrossega la línia de temps per veure una altra hora a cada ciutat",
+        reverseDrag: "Inverteix la direcció d’arrossegament",
+        labelHelp: "La teva etiqueta per a aquesta ciutat: text, un emoji o tots dos",
+        workingHours: "Horari laboral",
+        workingHoursTo: "a",
+        dayBarsHeading: "Barres del dia",
+        menuBarHeading: "Barra de menús",
+        loneSide: "Costat del rellotge sol",
+        lonePosition: "Posició del rellotge sol",
+        left: "Esquerra",
+        right: "Dreta",
+        top: "A dalt",
+        middle: "Al mig",
+        bottom: "A baix",
+        larger: "Més gran",
+        fixedOffset: "Diferència fixa",
+        noDaylightSaving: "sense horari d’estiu"
     )
 }
